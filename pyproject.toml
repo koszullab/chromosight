@@ -71,6 +71,11 @@ dependencies = [
     # allows; 8.0.0 passed the tests too.
     "click>=8.0",
     "rich-click>=1.9",
+    # The report of a run (chromosight report), from chromokit's report kit:
+    # the page and the MultiQC file, at the floors metaTOR and the kit ask.
+    # The bounds job runs pyyaml 6.0.2, zensical's floor; 6.0 passed too.
+    "jinja2>=3.1",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]

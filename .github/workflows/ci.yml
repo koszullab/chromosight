@@ -106,6 +106,29 @@ jobs:
       - name: The tests, with coverage
         run: uv run --locked pytest
 
+      # chromosight's own: two runs' reports through MultiQC, which must merge
+      # them into one General Statistics table (CONVENTIONS.md § 12).
+      - name: The report, through MultiQC
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
+        run: |
+          runs="$RUNNER_TEMP/runs"
+          mkdir -p "$runs"
+          # detect stores the map's weights in it when it has none: a copy.
+          cp data_test/example.cool "$runs/"
+          uv run --locked chromosight detect "$runs/example.cool" "$runs/example_loops"
+          uv run --locked chromosight detect --pattern borders "$runs/example.cool" "$runs/example_borders"
+          uv run --locked chromosight report "$runs/example_loops"
+          uv run --locked chromosight report --pattern borders "$runs/example_borders"
+          uvx --from multiqc==1.35 multiqc "$runs" --outdir "$RUNNER_TEMP/multiqc" --no-ansi --quiet
+          stats="$RUNNER_TEMP/multiqc/multiqc_data/multiqc_general_stats.txt"
+          cat "$stats"
+          head -1 "$stats" | tr '\t' '\n' | grep -qx 'custom_content_chromosight-patterns' ||
+            { echo "::error::MultiQC's General Statistics have no chromosight column"; exit 1; }
+          for sample in example_loops example_borders; do
+            awk -F '\t' -v sample="$sample" '$1 == sample { found = 1 } END { exit !found }' "$stats" ||
+              { echo "::error::MultiQC has no row for $sample"; exit 1; }
+          done
+
       # One leg only: the newest Python, on Linux.
       - name: Coverage to Codecov
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'

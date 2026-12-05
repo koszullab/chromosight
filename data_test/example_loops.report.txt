@@ -1,0 +1,54 @@
+# chromosight report of example_loops
+# format 1: [section] then a key and its value per line; [table: name] then a header and a row
+# per line, on spaces; NA: missing. See https://koszullab.github.io/chromosight/formats/#the-report-of-a-run
+
+[report]
+format_version       1
+sample               example_loops
+table                data_test/example_loops.tsv
+windows              NA
+chromosight_version  1.6.3
+written              2026-12-05T23:19:50
+
+[run]
+command         detect
+pattern         loops
+kernel_config   NA
+windows_format  NA
+window_bins     NA
+
+[kernel]
+kernels                  1
+kernel_bins              17
+resolution_bp            2000
+min_dist_bp              20000
+max_dist_bp              2000000
+min_separation_bp        5000
+max_iterations           1
+max_perc_zero_pct        10.00
+max_perc_undetected_pct  50.00
+pearson                  0.3
+
+[patterns]
+patterns        89
+scored          89
+intra_patterns  89
+inter_patterns  0
+chromosomes     3
+
+[scores]
+score_min     0.3052
+score_median  0.4177
+score_mean    0.4314
+score_max     0.6901
+
+[distances]
+distance_min_bp     20000
+distance_median_bp  50000
+distance_max_bp     189000
+
+[table: chromosomes]
+chrom  patterns  inter_patterns  score_median  distance_median_bp
+chr1   10        0               0.4245        38000
+chr2   60        0               0.4168        63500
+chr3   19        0               0.4243        46000

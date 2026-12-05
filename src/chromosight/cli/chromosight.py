@@ -32,6 +32,7 @@ import rich_click as click
 import scipy.ndimage as ndi
 
 import chromosight.kernels as ck
+import chromosight.report as crp
 import chromosight.utils.detection as cid
 import chromosight.utils.io as cio
 from chromosight.utils.contacts_map import HicGenome
@@ -1150,6 +1151,7 @@ _PREFIX_HELP = (
 click.rich_click.COMMAND_GROUPS = {
     "chromosight": [
         {"name": "Find patterns", "commands": ["detect", "quantify"]},
+        {"name": "Report a run", "commands": ["report"]},
         {"name": "Kernels", "commands": ["generate-config", "list-kernels"]},
         {"name": "Try it", "commands": ["test"]},
     ]
@@ -1357,6 +1359,48 @@ def _generate_config(**parsed):
 @click.argument("prefix", help=_PREFIX_HELP)
 def _quantify(**parsed):
     cmd_quantify(_docopt_args("quantify", parsed))
+
+
+@cli.command("report", help="Write the report of a run of detect or quantify.")
+@_value(
+    "-P",
+    "--pattern",
+    default="loops",
+    metavar="NAME",
+    help=(
+        "The pattern the run looked for, as detect or quantify was given "
+        "it: the report shows its preset configuration."
+    ),
+)
+@_value(
+    "-k",
+    "--kernel-config",
+    metavar="FILE",
+    help=(
+        "The custom JSON kernel config the run used instead of a preset, "
+        "if it was given one."
+    ),
+)
+@_flag(
+    "--force",
+    help="Replace the report that an earlier chromosight report wrote.",
+)
+@click.argument(
+    "prefix",
+    help=(
+        "The prefix that detect or quantify was given. The report reads "
+        "PREFIX.tsv and the windows, PREFIX.json or PREFIX.npy, and writes "
+        "PREFIX.report.txt, PREFIX.report_mqc.yaml and PREFIX.report.html "
+        "beside them."
+    ),
+)
+def _report(pattern, kernel_config, force, prefix):
+    try:
+        crp.write_report(
+            prefix, pattern=pattern, kernel_config=kernel_config, force=force
+        )
+    except (FileExistsError, FileNotFoundError, ValueError) as error:
+        raise click.ClickException(str(error)) from error
 
 
 @cli.command(

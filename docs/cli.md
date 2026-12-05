@@ -129,6 +129,32 @@ It writes `PREFIX.tsv`, the windows (`PREFIX.json` or `PREFIX.npy`) and
 | `-N, --n-mads FLOAT` | `5` | Maximum number of median absolute deviations below the median of the bin sums distribution allowed to consider detectable bins. |
 | `--no-plotting` | | Disable generation of pileup plots. |
 
+### `report` { #report }
+
+Write the report of a run of `detect` or `quantify`: its numbers for scripts,
+its row of MultiQC's General Statistics table, and a page to read it with
+([The report of a run](formats.md#the-report-of-a-run)). It reads the run's
+outputs, and never runs it again. They do not record the run's options: give
+`report` the `--pattern` or the `--kernel-config` that the run was given, and
+it shows that configuration.
+
+```bash
+chromosight report [OPTIONS] PREFIX
+chromosight report results/sample1_loops
+chromosight report --pattern borders results/sample1_borders
+multiqc results/
+```
+
+| Argument | Description |
+|---|---|
+| `PREFIX` | The prefix that `detect` or `quantify` was given. The report reads `PREFIX.tsv` and the windows, `PREFIX.json` or `PREFIX.npy`, and writes `PREFIX.report.txt`, `PREFIX.report_mqc.yaml` and `PREFIX.report.html` beside them. |
+
+| Option | Default | Description |
+|---|---|---|
+| `-P, --pattern NAME` | `loops` | The pattern the run looked for, as `detect` or `quantify` was given it: the report shows its preset configuration. |
+| `-k, --kernel-config FILE` | | The custom JSON kernel configuration the run used instead of a preset. |
+| `--force` | | Replace the report that an earlier `chromosight report` wrote. Without it, an existing report is an error. |
+
 ### `generate-config` { #generate-config }
 
 Generate pre-filled config files to use for `detect` and `quantify`

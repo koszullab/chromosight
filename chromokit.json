@@ -1,0 +1,15 @@
+{
+  "$comment": "Written by chromokit (https://github.com/js2264/chromokit). The files listed are the kit's: `npx github:js2264/chromokit sync` replaces them and `… check` refuses local edits. Put local changes in your own files instead: your stylesheet, your report template.",
+  "version": "0.2.2",
+  "report": {
+    "package": "chromosight",
+    "dir": "src/chromosight/_report",
+    "files": {
+      "src/chromosight/_report/__init__.py": "sha256:54f215efb8a8ae048361c1bffa486bf11760c731ab428a1e57c1e80bf1dcf8e2",
+      "src/chromosight/_report/base.html.j2": "sha256:6b02bab0252088255754660670005a5eb2201d80330bd4f915b2d93ca20a1ec5",
+      "src/chromosight/_report/macros.html.j2": "sha256:e5bc0d4fc8af9138cc76697ce17ebf8cbcd0c3a0dc413a242057b7cad6ba78f0",
+      "src/chromosight/_report/report.css": "sha256:a58d414fd0dc48424fb239a41384fbd996dc8c6d2b32129e6dd51b6600f3d921",
+      "src/chromosight/_report/report.js": "sha256:56cf691f91c15d88d6a6a9bc09a06755c8cec3da5a188538c3794ab28ddcf67f"
+    }
+  }
+}
