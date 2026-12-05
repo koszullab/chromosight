@@ -1,7 +1,0 @@
-cooler
-docopt
-jsonschema
-matplotlib
-numpy
-scikit-learn
-scipy>= 1.3

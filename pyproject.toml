@@ -51,6 +51,14 @@ classifiers = [
 # Every runtime dependency has a floor, and every floor a reason, the oldest
 # version the bounds job passes with (CONVENTIONS.md § 3).
 dependencies = [
+    "cooler",
+    "docopt",
+    "jsonschema",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "scipy>=1.3",
 ]
 
 [project.optional-dependencies]
@@ -81,7 +89,7 @@ Changelog = "https://koszullab.github.io/chromosight/changelog/"
 Issues = "https://github.com/koszullab/chromosight/issues"
 
 [project.scripts]
-chromosight = "chromosight.cli.chromosight:cli"
+chromosight = "chromosight.cli.chromosight:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/chromosight"]
@@ -98,6 +106,10 @@ exclude = [
     "/AGENTS.md",
     "/benchmarks",
     "/docs/images",
+    # chromosight's media and examples, which the tests do not read: the
+    # logo's animations (30 MB), and the notebooks with their data (28 MB).
+    "/docs/logo",
+    "/docs/notebooks",
 ]
 
 [tool.ruff]
