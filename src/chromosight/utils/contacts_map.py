@@ -8,17 +8,18 @@ an inter- or intra-chromosomal matrix and the Hi-C matrix of each chromosome is
 loaded and preprocessed upon instantiation.
 """
 
-from __future__ import absolute_import
-from . import io as cio
 import multiprocessing as mp
-import cooler
-from . import preprocessing as preproc
 import os
 import sys
 from pathlib import Path
+
+import cooler
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
+
+from . import io as cio
+from . import preprocessing as preproc
 
 
 class DumpMatrix:
@@ -142,7 +143,7 @@ class HicGenome:
             try:
                 _ = self.clr.info["sum"]
             except KeyError:
-                raise IOError(
+                raise OSError(
                     "sum info missing from cool file. Please fix the file."
                 )
             try:

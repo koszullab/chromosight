@@ -19,9 +19,10 @@ A list of all available kernel names can also be accessed directly:
 
 """
 
-from chromosight.utils.io import load_kernel_config
 import pathlib
 import sys
+
+from chromosight.utils.io import load_kernel_config
 
 # Here, each pattern config file detected in the kernels directory is loaded
 # and made available as a variable in the API
@@ -42,4 +43,4 @@ for kernel_file in kernel_dir.glob("*.json"):
     )
     kernel_names.append(pattern_name)
 
-setattr(current_module, "kernel_names", kernel_names)
+current_module.kernel_names = kernel_names

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-# coding: utf-8
 """Chromosight's io submodule contains input/output related functions to load
 contact matrices in cool format, and save output patterns coordinates and
 windows."""
 
-import pandas as pd
-import numpy as np
-import pathlib
-import sys
 import csv
-import shutil
-from urllib.request import urlopen
 import json
-from jsonschema import validate, ValidationError
-from os.path import join, dirname, isdir
+import pathlib
+import shutil
+import sys
+from os.path import dirname, isdir, join
+from urllib.request import urlopen
+
+import numpy as np
+import pandas as pd
+from jsonschema import ValidationError, validate
 from scipy.sparse import coo_matrix, triu
 
 
@@ -177,7 +177,7 @@ def load_kernel_config(kernel, custom=False):
 
     # Try parsing config file
     try:
-        with open(config_path, "r") as config:
+        with open(config_path) as config:
             kernel_config = json.load(config)
     except FileNotFoundError as e:
         if custom:

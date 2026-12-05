@@ -125,6 +125,33 @@ ignore = [
     "E501",  # the formatter wraps code; long strings and docstrings are allowed
 ]
 
+[tool.ruff.lint.per-file-ignores]
+# Code from before the conventions, as it was: ruff offers no safe fix for
+# these findings, and the migration applies only the safe ones (its ground
+# rule 2: no change of behaviour). New files follow every rule, and a file
+# leaves this list once its findings are fixed.
+"docs/notebooks/*.ipynb" = ["B905", "E731", "SIM115"]
+"src/chromosight/cli/chromosight.py" = [
+    "B904",
+    "B905",
+    "E731",
+    "SIM108",
+    "SIM115",
+    "SIM211",
+]
+"src/chromosight/utils/contacts_map.py" = ["B007", "B904"]
+"src/chromosight/utils/detection.py" = ["E741", "SIM108", "SIM210"]
+"src/chromosight/utils/io.py" = ["RUF046", "UP031"]
+"src/chromosight/utils/plotting.py" = ["SIM108"]
+"src/chromosight/utils/preprocessing.py" = ["SIM105", "SIM108"]
+"src/chromosight/utils/stats.py" = ["SIM102"]
+"tests/test_chromosight.py" = ["RUF005", "SIM115"]
+"tests/test_contacts_map.py" = ["E712"]
+"tests/test_detection.py" = ["B905", "RUF059"]
+"tests/test_io.py" = ["B011", "SIM115"]
+"tests/test_plotting.py" = ["B905", "SIM115"]
+"tests/test_preprocessing.py" = ["B905", "SIM108"]
+
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
 

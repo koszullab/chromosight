@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Pattern exploration and detection
 
 Explore and detect patterns (loops, borders, centromeres, etc.) in Hi-C contact
@@ -150,32 +149,34 @@ Advanced options:
 
 """
 
-import sys
-import os
 import io
 import itertools as it
-from contextlib import contextmanager
 import json
-import tempfile
+import multiprocessing as mp
+import os
 import pathlib
+import sys
+import tempfile
+from contextlib import contextmanager
+
+import docopt
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import docopt
-import multiprocessing as mp
-from chromosight.version import __version__
-from chromosight.utils.contacts_map import HicGenome
-import chromosight.utils.io as cio
+import scipy.ndimage as ndi
+
+import chromosight.kernels as ck
 import chromosight.utils.detection as cid
+import chromosight.utils.io as cio
+from chromosight.utils.contacts_map import HicGenome
 from chromosight.utils.plotting import (
-    pileup_plot,
     click_finder,
+    pileup_plot,
     print_ascii_mat,
 )
 from chromosight.utils.preprocessing import resize_kernel
 from chromosight.utils.stats import fdr_correction
-import chromosight.kernels as ck
-import scipy.ndimage as ndi
-import matplotlib.pyplot as plt
+from chromosight.version import __version__
 
 LOGO = np.loadtxt(pathlib.Path(__file__).parents[0] / "logo.txt")
 URL_EXAMPLE_DATASET = (
@@ -936,7 +937,7 @@ def cmd_test(args):
     tmp_cool = tempfile.NamedTemporaryFile(delete=False)
     cio.download_file(URL_EXAMPLE_DATASET, tmp_cool.name)
 
-    sys.stderr.write(f"Running detection on test dataset...\n")
+    sys.stderr.write("Running detection on test dataset...\n")
 
     args["<contact_map>"] = tmp_cool.name
     args["<prefix>"] = "chromosight_test"
@@ -959,7 +960,7 @@ def capture_ouput(stderr_to=None):
         try:
             c2.flush()
             c2.seek(0)
-        except (ValueError, IOError):
+        except (OSError, ValueError):
             pass
 
 

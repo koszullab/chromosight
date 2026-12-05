@@ -1,17 +1,14 @@
 import numpy as np
 import pandas as pd
-import unittest
 import pytest
+import scipy.signal as sig
 import scipy.sparse as sp
 import scipy.stats as ss
-import scipy.signal as sig
-import chromosight
-import chromosight.utils
+from scipy.stats import multivariate_normal, pearsonr
+
+import chromosight.kernels as ck
 import chromosight.utils.detection as cud
 import chromosight.utils.preprocessing as cup
-import chromosight.utils.io as cio
-import chromosight.kernels as ck
-from scipy.stats import multivariate_normal, pearsonr
 
 
 ### GENERATING SYNTHETIC DATA

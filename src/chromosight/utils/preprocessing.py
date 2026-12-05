@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# coding: utf-8
 
 """Chromosight's preprocessing submodule implements a number of functions to
 operate on Hi-C contact maps before detection. These functions can be used to
@@ -8,11 +7,12 @@ improve the signal or filter unneeded signal. There are also functions to edit
 """
 
 import sys
+
 import numpy as np
 import numpy.linalg as la
-import scipy.stats as ss
-import scipy.sparse as sp
 import scipy.ndimage as ndi
+import scipy.sparse as sp
+import scipy.stats as ss
 from sklearn.isotonic import IsotonicRegression
 
 

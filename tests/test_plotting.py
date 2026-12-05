@@ -1,13 +1,12 @@
-import pytest
 import tempfile
-import os
+
+import cooler
 import numpy as np
 import pandas as pd
-import cooler
-import chromosight.utils.plotting as cup
+
 import chromosight.utils.detection as cud
 import chromosight.utils.io as cio
-
+import chromosight.utils.plotting as cup
 
 mat, chroms, bins, res = cio.load_cool("data_test/example.cool")
 

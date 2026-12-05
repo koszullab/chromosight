@@ -3,12 +3,13 @@ convolution engine, as well as functions to perform the different steps of the
 detection algorithm (pre-processing, local maxima, post-processing...). The
 pattern_detector function orchestrate all those different steps."""
 
-from __future__ import absolute_import
+import pathlib
+import warnings
+
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
-import pathlib
-import warnings
+
 import chromosight.utils.preprocessing as preproc
 import chromosight.utils.stats as cus
 

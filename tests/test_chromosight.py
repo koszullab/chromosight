@@ -1,9 +1,11 @@
-import tempfile
-import os
 import itertools as it
+import os
+import tempfile
+
 import pytest
-import chromosight.cli.chromosight as ccc
 from docopt import docopt
+
+import chromosight.cli.chromosight as ccc
 
 COOL = "data_test/example.cool"
 BED2D = "data_test/example.bed2"

@@ -1,12 +1,13 @@
 # Test suite for chromosight.utils.io
-import os
 import json
+import os
 import tempfile
+
+import cooler
 import numpy as np
 import pandas as pd
 from jsonschema import ValidationError
-import scipy.sparse as sp
-import cooler
+
 import chromosight.utils.io as cio
 
 BIN_COLS = ["chrom", "start", "end"]
@@ -93,7 +94,7 @@ class TestIO:
         # Load kernel configs and check if values are correct
         obs_config_raw = cio.load_kernel_config(self.tmp_path, custom=True)
         obs_kernel_raw = obs_config_raw["kernels"][0]
-        for param in exp_config.keys():
+        for param in exp_config:
             if param != "kernels":
                 assert exp_config[param] == obs_config_raw[param]
         # check if matrix is preserved
@@ -164,7 +165,7 @@ class TestIO:
         tmp_wins = np.random.random((100, 9, 9))
         # Check whether legit windows can be saved and loaded in both formats
         cio.save_windows(tmp_wins, self.tmp_path, fmt="json")
-        with open(self.tmp_path + ".json", "r") as jwin:
+        with open(self.tmp_path + ".json") as jwin:
             w = json.load(jwin)
             # Loaded as a dict, check number of keys
             assert len(w.keys()) == 100

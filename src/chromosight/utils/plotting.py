@@ -4,6 +4,7 @@ recording the coordinates of double clicks."""
 
 import os
 import sys
+
 import numpy as np
 from matplotlib import pyplot as plt
 
@@ -21,7 +22,7 @@ def pileup_plot(pileup_pattern, output_prefix, name="pileup_patterns"):
         vmax=2.0,
         cmap="seismic",
     )
-    plt.title("{} pileup".format(name))
+    plt.title(f"{name} pileup")
     plt.colorbar()
     plt.xlabel(output_prefix)
     plt.savefig(output_prefix + ".pdf", dpi=100, format="pdf")

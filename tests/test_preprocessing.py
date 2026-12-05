@@ -1,11 +1,11 @@
-import numpy as np
 import unittest
+
+import numpy as np
 import pytest
 import scipy.sparse as sp
-import chromosight
-import chromosight.utils
-import chromosight.utils.preprocessing as preproc
+
 import chromosight.utils.io as cio
+import chromosight.utils.preprocessing as preproc
 
 mat, chroms, bins, res = cio.load_cool("data_test/example.cool")
 mat = mat.tocsr()

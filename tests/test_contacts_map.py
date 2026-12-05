@@ -1,15 +1,14 @@
+import tempfile
+import unittest
+from os.path import isfile, join
+
 import numpy as np
 import pandas as pd
-import tempfile
-import pathlib
-import unittest
 import pytest
-from os.path import isfile, join
 import scipy.sparse as sp
-import chromosight.utils.io as cio
-import chromosight.utils.contacts_map as ccm
+
 import chromosight.kernels as ck
-import chromosight.utils.preprocessing as preproc
+import chromosight.utils.contacts_map as ccm
 
 COOL_TEST = "data_test/example.cool"
 
