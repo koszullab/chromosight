@@ -51,6 +51,7 @@ def test_cmd_quantify(pattern):
     )
     ccc.cmd_quantify(args)
 
+
 def test_cmd_test():
     """Test the ...test command to make sure it doesn't crash."""
     args = docopt(ccc.__doc__, ["test"])

@@ -44,4 +44,3 @@ class TestPlotting:
         rand_cols = np.random.randint(0, self.clr.shape[1], size=10)
         patterns = pd.DataFrame({"bin1": rand_rows, "bin2": rand_cols})
         cup.plot_whole_matrix(self.clr, patterns, out=self.tmp_path)
-

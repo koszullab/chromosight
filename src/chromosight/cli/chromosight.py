@@ -149,6 +149,7 @@ Advanced options:
 
 
 """
+
 import sys
 import os
 import io
@@ -361,7 +362,7 @@ def cmd_quantify(args):
     positions = bed2d.copy()
     # Only resize kernel matrix if explicitely requested
     km, kn = cfg["kernels"][0].shape
-    n_kernels = len(cfg['kernels'])
+    n_kernels = len(cfg["kernels"])
     if win_size != "auto":
         if not win_size % 2:
             raise ValueError("--win-size must be odd")
@@ -414,15 +415,19 @@ def cmd_quantify(args):
 
         for i, r in enumerate(sub_mat_results):
             # If there were no patterns on that sub matrix, just skip it
-            if r['coords'] is None:
+            if r["coords"] is None:
                 continue
             sub_pat_idx = sub_pos[i][0]
 
             # For each coordinate, keep the highest coefficient
             # among all kernels.
             try:
-                bed2d_out[kernel_id]['score'][sub_pat_idx] = r['coords'].score.values
-                bed2d_out[kernel_id]["pvalue"][sub_pat_idx] = r["coords"].pvalue.values
+                bed2d_out[kernel_id]["score"][sub_pat_idx] = r[
+                    "coords"
+                ].score.values
+                bed2d_out[kernel_id]["pvalue"][sub_pat_idx] = r[
+                    "coords"
+                ].pvalue.values
                 windows_out[kernel_id][sub_pat_idx, :, :] = r["windows"]
             # Do nothing if no pattern was detected or matrix
             # is smaller than the kernel (-> patterns is None)
@@ -432,9 +437,8 @@ def cmd_quantify(args):
     bed2d = pd.concat(bed2d_out, axis=0).reset_index(drop=True)
     windows = np.concatenate(windows_out, axis=0)
     bed2d = (
-        bed2d
-        .sort_values('score', ascending=True)
-        .groupby(['chrom1', 'start1', 'chrom2', 'start2'], sort=False)
+        bed2d.sort_values("score", ascending=True)
+        .groupby(["chrom1", "start1", "chrom2", "start2"], sort=False)
         .tail(1)
     )
     windows = windows[bed2d.index, :, :]
@@ -470,10 +474,8 @@ def cmd_quantify(args):
     bed2d.loc[np.isnan(bed2d.score), "pvalue"] = np.nan
     bed2d.loc[np.isnan(bed2d.score), "qvalue"] = np.nan
     # Sort by whole genome coordinates to match input order
-    bed2d = (
-        bed2d
-        .sort_values(['bin1', 'bin2'], ascending=True)
-        .reset_index(drop=True)
+    bed2d = bed2d.sort_values(["bin1", "bin2"], ascending=True).reset_index(
+        drop=True
     )
     cio.write_patterns(bed2d, prefix)
     cio.save_windows(windows, prefix, fmt=win_fmt)
@@ -541,11 +543,13 @@ def cmd_generate_config(args):
                 sub_mat = sub[1].contact_map
                 sub_mat.create_mat()
             processed_mat = hic_genome.gather_sub_matrices().tocsr()
-            windows = click_finder(processed_mat, half_w=int((win_size - 1) / 2))
+            windows = click_finder(
+                processed_mat, half_w=int((win_size - 1) / 2)
+            )
         # If chromosomes were specified, their submatrices are shown one by one
         # taking less memory (but more tedious for the user)
         else:
-            chroms = chroms.split(',')
+            chroms = chroms.split(",")
             # Generate chromosome pairs to scan
             if inter:
                 chroms = it.combinations_with_replacement(chroms, 2)
@@ -555,25 +559,24 @@ def cmd_generate_config(args):
             for c1, c2 in chroms:
                 try:
                     sub_mat = hic_genome.sub_mats.query(
-                            '(chr1 == @c1) & (chr2 == @c2)'
-                    )['contact_map'].values[0]
+                        "(chr1 == @c1) & (chr2 == @c2)"
+                    )["contact_map"].values[0]
                 # In case chromosomes have been entered in a different order
                 except IndexError:
                     c1, c2 = c2, c1
                     sub_mat = hic_genome.sub_mats.query(
-                            '(chr1 == @c1) & (chr2 == @c2)'
-                    )['contact_map'].values[0]
+                        "(chr1 == @c1) & (chr2 == @c2)"
+                    )["contact_map"].values[0]
                 sub_mat.create_mat()
                 chrom_wins = click_finder(
-                        sub_mat.matrix.tocsr(),
-                        half_w=int((win_size - 1) / 2),
-                        xlab=c2,
-                        ylab=c1
+                    sub_mat.matrix.tocsr(),
+                    half_w=int((win_size - 1) / 2),
+                    xlab=c2,
+                    ylab=c1,
                 )
                 windows.append(chrom_wins)
                 sub_mat.destroy_mat()
             windows = np.concatenate(windows, axis=0)
-
 
         # Pileup all recorded windows and convert to JSON serializable list
         pileup = ndi.gaussian_filter(cid.pileup_patterns(windows), 1)
@@ -589,7 +592,7 @@ def cmd_generate_config(args):
     # Write kernel matrices to files with input prefix and replace kernels
     # by their path in config
     for mat_id, mat in enumerate(cfg["kernels"]):
-        mat_path = f"{prefix}.{mat_id+1}.txt"
+        mat_path = f"{prefix}.{mat_id + 1}.txt"
         np.savetxt(mat_path, mat)
         cfg["kernels"][mat_id] = mat_path
 
@@ -751,7 +754,9 @@ def cmd_detect(args):
             else:
                 dispatcher = map(_detect_sub_mat, sub_mat_data)
             for s, result in enumerate(dispatcher):
-                cio.progress(s, n_sub_mats, f"{result['chr1']}-{result['chr2']}")
+                cio.progress(
+                    s, n_sub_mats, f"{result['chr1']}-{result['chr2']}"
+                )
                 sub_mat_results.append(result)
 
             # Convert coordinates from chromosome to whole genome bins
@@ -942,7 +947,7 @@ def cmd_test(args):
 
 @contextmanager
 def capture_ouput(stderr_to=None):
-    """Capture the stderr of the test run. """
+    """Capture the stderr of the test run."""
 
     try:
         stderr = sys.stderr

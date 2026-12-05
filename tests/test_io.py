@@ -181,7 +181,7 @@ class TestIO:
         try:
             cio.save_windows(tmp_wins, self.tmp_path, fmt="wrong")
             assert False
-        except (ValueError):
+        except ValueError:
             assert True
 
     def test_check_prefix_dir(self):
@@ -195,6 +195,3 @@ class TestIO:
             assert False
         except OSError:
             assert True
-
-
-

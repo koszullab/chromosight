@@ -290,15 +290,16 @@ def test_xcorr2_constant(signal):
         atol=1e-4,
     )
 
+
 @params(*gauss1_mats)
 def test_xcorr2_rectangle(signal):
     """Check if xcorr2 yields correct results with rectangle kernels"""
     rect_ker = gauss_kernel[:, 2:6]
-    conv_rect= cud.xcorr2(
+    conv_rect = cud.xcorr2(
         signal,
         rect_ker,
     ).toarray()
-    conv_square  = cud.xcorr2(
+    conv_square = cud.xcorr2(
         signal,
         gauss_kernel,
     ).toarray()
@@ -306,14 +307,18 @@ def test_xcorr2_rectangle(signal):
     square_r, square_c = np.where(conv_square == conv_square.max())
     # Hit from truncated kernel must be no further than 1 pixel from
     # hit from square kernel
-    assert  abs(square_r[0] - rect_r[0]) < 2
-    assert  abs(square_c[0] - rect_c[0]) < 2
+    assert abs(square_r[0] - rect_r[0]) < 2
+    assert abs(square_c[0] - rect_c[0]) < 2
+
 
 @params(*gauss1_mats)
 def test_normxcorr2(signal):
     """Check if Pearson and cross-product correlations yield appropriate values"""
     corr, pval = cud.normxcorr2(
-        signal, gauss_kernel, max_dist=None, sym_upper=False,
+        signal,
+        gauss_kernel,
+        max_dist=None,
+        sym_upper=False,
     )
     if len(corr.data):
         assert np.min(corr.data) >= -1
@@ -352,7 +357,10 @@ def test_normxcorr2_kernels(kernel_config):
         pattern_signal = sp.csr_matrix(np.triu(pattern_signal))
         # Compute correlation between fake matrix and kernel
         corr, _ = cud.normxcorr2(
-            pattern_signal, kernel, max_dist=None, sym_upper=False,
+            pattern_signal,
+            kernel,
+            max_dist=None,
+            sym_upper=False,
         )
 
         # Check if the max correlation is where we inserted the pattern
@@ -363,6 +371,7 @@ def test_normxcorr2_kernels(kernel_config):
         assert 60 in obs_row
         assert 80 in obs_col
 
+
 @params(ck.loops, ck.borders, ck.hairpins)
 def test_missing_corr(cfg):
     """Test if chromosight's correlation scores are identical to
@@ -370,7 +379,7 @@ def test_missing_corr(cfg):
     """
     # We'll correlate the kernel with a zoomed (centered) version
     # of itself
-    kernel = np.array(cfg['kernels'][0])
+    kernel = np.array(cfg["kernels"][0])
     mat = sp.csr_matrix(cup.resize_kernel(kernel, factor=10))
     # Mask rows in the matrix to simulate missing bins
     mask = sp.csr_matrix(mat.shape, dtype=bool)
@@ -384,16 +393,12 @@ def test_missing_corr(cfg):
     mat = sp.triu(mat).tocsr()
     # Convolute kernel on the fake map
     corr_mat = cud.normxcorr2(
-        mat,
-        kernel,
-        missing_mask=mask,
-        sym_upper=True,
-        full=True
+        mat, kernel, missing_mask=mask, sym_upper=True, full=True
     )[0]
-    # Retrieve the center pixel: the correlation between the 
+    # Retrieve the center pixel: the correlation between the
     # kernel and the center of the zoomed kernel.
     obs = corr_mat[center_m, center_n]
-    # Compute Pearson correlation between the center of the 
+    # Compute Pearson correlation between the center of the
     # zoomed kernel and the kernel, after removing missing values
     left, right = center_m - kh + 1, center_m + kh
     high, low = center_n - kw + 1, center_n + kh
@@ -401,7 +406,7 @@ def test_missing_corr(cfg):
     flat_mask = mask.toarray()[high:low, left:right].flat == 1
     exp = pearsonr(
         mat[high:low, left:right].toarray().flat[~flat_mask],
-        kernel.flat[~flat_mask]
+        kernel.flat[~flat_mask],
     )[0]
     assert np.isclose(obs, exp, rtol=0.1)
 

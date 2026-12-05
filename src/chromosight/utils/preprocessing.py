@@ -86,7 +86,7 @@ def set_mat_diag(mat, diag=0, val=0):
     m = mat.shape[0]
     step = m + 1
     start = diag
-    end = m ** 2 - diag * m
+    end = m**2 - diag * m
     mat.flat[start:end:step] = val
 
 
@@ -222,7 +222,8 @@ def get_detectable_bins(mat, n_mads=3, inter=False):
     matrix = mat.copy()
     matrix.eliminate_zeros()
 
-    def mad(x): return ss.median_abs_deviation(x, nan_policy="omit")
+    def mad(x):
+        return ss.median_abs_deviation(x, nan_policy="omit")
 
     if not inter:
         if matrix.shape[0] != matrix.shape[1]:
@@ -409,7 +410,7 @@ def frame_missing_mask(mask, kernel_shape, sym_upper=False, max_dist=None):
     half the kernel's width is added below the diagonal and a maximum distance
     from the diagonal above which margins need not be drawn can be considered.
     Otherwise Margins are simply added on all 4 sides of the matrix.
-    
+
     ::
 
         signal    kernel   _________
@@ -486,7 +487,7 @@ def frame_missing_mask(mask, kernel_shape, sym_upper=False, max_dist=None):
         # Add margin below diagonal
         big_k = max(nk, mk)
         dia_margins = np.ones(big_k)
-        dia_offsets = np.arange(-1, -big_k-1, -1)
+        dia_offsets = np.arange(-1, -big_k - 1, -1)
         framed_mask += sp.diags(
             dia_margins,
             dia_offsets,
@@ -606,7 +607,7 @@ def make_missing_mask(
         # looking at pixels up from the bins, cols remain the same:
         # 1 3
         # 1 3
-        cols_before = np.repeat(missing_rows, max_dist+1)
+        cols_before = np.repeat(missing_rows, max_dist + 1)
         # Compute col position to the right until diagonal by adding the shift
         # Note: upper symmetric, so row_shifts = col_shift_
         # 1 3
@@ -614,7 +615,7 @@ def make_missing_mask(
         cols_after = (missing_cols + row_shifts).flatten("F")
         # This time, rows remain constant since we are computing positions to
         # the right
-        rows_after = np.repeat(missing_cols, max_dist+1)
+        rows_after = np.repeat(missing_cols, max_dist + 1)
         # Combine positions to the right and upwards
         rows = np.concatenate([rows_before, rows_after])
         cols = np.concatenate([cols_before, cols_after])
@@ -828,9 +829,11 @@ def factorise_kernel(kernel, prop_info=0.999):
         their respective singular values.
     """
     u, sigma, v = la.svd(kernel)
-    total_info = np.sum(sigma ** 2)
+    total_info = np.sum(sigma**2)
     # Compute min. number of singular vectors to retain enough info
-    keep_k = np.flatnonzero(np.cumsum(sigma ** 2) > prop_info * total_info)[0] + 1
+    keep_k = (
+        np.flatnonzero(np.cumsum(sigma**2) > prop_info * total_info)[0] + 1
+    )
     if keep_k > np.floor(min(kernel.shape) / 2):
         sys.stderr.write(
             f"Warning: Kernel factorisation required {keep_k} singular,"

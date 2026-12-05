@@ -140,7 +140,9 @@ def click_finder(mat, half_w=8, xlab=None, ylab=None):
         return coords
 
     fig = plt.figure()
-    plt.imshow(mat.toarray(), cmap="afmhot_r", vmax=np.percentile(mat.data, 95))
+    plt.imshow(
+        mat.toarray(), cmap="afmhot_r", vmax=np.percentile(mat.data, 95)
+    )
     plt.title("Double click to record pattern positions")
     if xlab:
         plt.xlabel(xlab)
@@ -228,7 +230,7 @@ def print_ascii_mat(mat, adjust=True, colored=False, print_str=True):
     def ascii_printer(text, end="\n", print_str=print_str):
         if print_str:
             print(text, end=end)
-            out = ''
+            out = ""
         else:
             out = text + end
         return out
@@ -236,14 +238,20 @@ def print_ascii_mat(mat, adjust=True, colored=False, print_str=True):
     sorted_pixels = np.sort(mat.flatten())
     perc_pixels = np.searchsorted(sorted_pixels, mat) / len(sorted_pixels)
     perc_pixels = (10 * perc_pixels).astype(int)
-    ascii_art += ascii_printer("  " + "- " * (1 + perc_pixels.shape[1] // step))
+    ascii_art += ascii_printer(
+        "  " + "- " * (1 + perc_pixels.shape[1] // step)
+    )
     for i in range(0, mat.shape[0], step):
         ascii_art += ascii_printer("  |", end="")
         for j in range(0, mat.shape[1], step):  # pixels are skipped
             pix = perc_pixels[i, j]
             prefix = ascii_colors[pix] if colored else ""
-            ascii_art += ascii_printer(f"{prefix}{ascii_str[pix]}{suffix} ", end="")
+            ascii_art += ascii_printer(
+                f"{prefix}{ascii_str[pix]}{suffix} ", end=""
+            )
         ascii_art += ascii_printer("|")
-    ascii_art += ascii_printer("  " + "- " * (1 + perc_pixels.shape[1] // step))
+    ascii_art += ascii_printer(
+        "  " + "- " * (1 + perc_pixels.shape[1] // step)
+    )
 
     return ascii_art

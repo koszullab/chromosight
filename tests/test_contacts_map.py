@@ -15,8 +15,7 @@ COOL_TEST = "data_test/example.cool"
 
 
 class DummyGenome:
-    def __init__(self):
-        ...
+    def __init__(self): ...
 
     @ccm.DumpMatrix(None)
     def nodump_method(self):
@@ -59,8 +58,10 @@ def test_hic_genome(path):
     # Test with inter + kernel
     hic_genome = ccm.HicGenome(path, inter=True, kernel_config=ck.loops)
     hic_genome.make_sub_matrices()
-    assert hic_genome.sub_mats.shape[0] == n_chroms ** 2 - n_chroms
-    assert hic_genome.max_dist == ck.loops["max_dist"] // hic_genome.clr.binsize
+    assert hic_genome.sub_mats.shape[0] == n_chroms**2 - n_chroms
+    assert (
+        hic_genome.max_dist == ck.loops["max_dist"] // hic_genome.clr.binsize
+    )
     assert hic_genome.largest_kernel == ck.loops["kernels"][0].shape[0]
 
 
@@ -68,8 +69,8 @@ def test_hic_genome(path):
 def test_hic_genome_normalize(path):
     """Test if normalization of HicGenome object yields expected results"""
     hic_genome = ccm.HicGenome(path)
-    hic_genome.normalize(norm='raw')
-    hic_genome.normalize(norm='auto')
+    hic_genome.normalize(norm="raw")
+    hic_genome.normalize(norm="auto")
 
 
 class TestHicGenome(unittest.TestCase):
@@ -84,10 +85,14 @@ class TestHicGenome(unittest.TestCase):
         hic_genome.make_sub_matrices()
         for sub in hic_genome.sub_mats.contact_map:
             (s1, e1), (s2, e2) = sub.extent
-            sub.matrix = sub.clr.matrix(sparse=True, balance=True)[s1:e1, s2:e2]
+            sub.matrix = sub.clr.matrix(sparse=True, balance=True)[
+                s1:e1, s2:e2
+            ]
             sub.matrix.data[np.isnan(sub.matrix.data)] = 0
             sub.matrix.eliminate_zeros()
-            ori_sum = sub.clr.matrix(sparse=True, balance=False)[s1:e1, s2:e2].sum()
+            ori_sum = sub.clr.matrix(sparse=True, balance=False)[
+                s1:e1, s2:e2
+            ].sum()
             sub.subsample(0.7, balance=False)
             breakpoint()
             print(0.7 * ori_sum, sub.matrix.sum())
@@ -136,8 +141,8 @@ def test_hic_genome_coords_to_bins(path):
     assert np.all(exp_bins == obs_bins)
 
 
-#@params(*zip((50, 100, 500), (5, 10, 100), (10, 20, 50)))
-#def test_contact_map_intra(size, max_dist, kernel_size):
+# @params(*zip((50, 100, 500), (5, 10, 100), (10, 20, 50)))
+# def test_contact_map_intra(size, max_dist, kernel_size):
 #    """Test preprocessing for intra matrices"""
 #    rand_mat = sp.random(size, size, density=0.95)
 #    contact_map = ccm.ContactMap(rand_mat)
@@ -159,7 +164,7 @@ def test_hic_genome_coords_to_bins(path):
 #    # assert np.allclose(np.mean(diagomeans[np.where(diagoffsets < 0)[0]]), 1)
 #
 #
-#def test_contact_map_inter():
+# def test_contact_map_inter():
 #    rand_mat = sp.random(100, 500, density=0.95)
 #    contact_map = ccm.ContactMap(rand_mat, inter=True)
 #    assert np.isclose(np.mean(contact_map.matrix), 1, rtol=0.1)

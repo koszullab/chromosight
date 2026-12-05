@@ -81,7 +81,9 @@ def documented():
     shared = _options(text[: headings[0].start()] if headings else text)
     # The command sections that the heading is in, the innermost last.
     within = []
-    for heading, following in zip(headings, [*headings[1:], None], strict=True):
+    for heading, following in zip(
+        headings, [*headings[1:], None], strict=True
+    ):
         end = following.start() if following else len(text)
         found = _options(text[heading.end() : end])
         level = len(heading.group(1))
@@ -173,17 +175,23 @@ def test_every_command_has_a_section():
 def test_every_section_is_a_command():
     named = _by_name(documented()[0])
     unknown = sorted(set(named) - set(commands()))
-    assert not unknown, f"docs/cli.md documents commands that do not exist: {unknown}"
+    assert not unknown, (
+        f"docs/cli.md documents commands that do not exist: {unknown}"
+    )
 
 
-@pytest.mark.parametrize("path", sorted(p for p in commands() if not _hidden(p)))
+@pytest.mark.parametrize(
+    "path", sorted(p for p in commands() if not _hidden(p))
+)
 def test_every_option_is_documented(path):
     sections, shared = documented()
     named = _by_name(sections)
     shown, _ = options(path)
     documented_here = named.get(section_of(path, named), set()) | shared
     missing = sorted(shown - documented_here)
-    assert not missing, f"options of `{path}` that docs/cli.md misses: {missing}"
+    assert not missing, (
+        f"options of `{path}` that docs/cli.md misses: {missing}"
+    )
 
 
 def test_every_documented_option_exists():
@@ -192,9 +200,13 @@ def test_every_documented_option_exists():
     known = {path: set().union(*options(path)) for path in commands()}
     unknown = []
     for names, documented_here in sections:
-        here = [known[path] for path in known if section_of(path, named) in names]
+        here = [
+            known[path] for path in known if section_of(path, named) in names
+        ]
         extra = sorted(documented_here - set().union(*here))
         unknown += [f"`{' / '.join(names)}` {name}" for name in extra]
     every = set().union(*known.values())
     unknown += [f"(every command) {name}" for name in sorted(shared - every)]
-    assert not unknown, f"docs/cli.md documents options that do not exist: {unknown}"
+    assert not unknown, (
+        f"docs/cli.md documents options that do not exist: {unknown}"
+    )

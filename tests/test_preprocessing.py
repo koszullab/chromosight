@@ -253,4 +253,3 @@ def test_subsample_contacts_count(n_contacts):
     """Test sampling raw contact counts"""
     sampled = preproc.subsample_contacts(mat.tocoo(), n_contacts)
     assert np.isclose(sampled.data.sum(), n_contacts, rtol=0.1)
-

@@ -18,6 +18,7 @@ A list of all available kernel names can also be accessed directly:
     names = ck.kernel_names
 
 """
+
 from chromosight.utils.io import load_kernel_config
 import pathlib
 import sys
@@ -41,4 +42,4 @@ for kernel_file in kernel_dir.glob("*.json"):
     )
     kernel_names.append(pattern_name)
 
-setattr(current_module, 'kernel_names', kernel_names)
+setattr(current_module, "kernel_names", kernel_names)

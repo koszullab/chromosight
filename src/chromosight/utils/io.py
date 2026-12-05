@@ -21,7 +21,7 @@ def load_cool(cool_path):
     """
     Reads a cool file into memory and parses it into a COO sparse matrix
     and an array with the starting bin of each chromosome.
-    
+
     Parameters
     ----------
     cool : str

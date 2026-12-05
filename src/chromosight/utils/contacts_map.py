@@ -7,6 +7,7 @@ instances accessible via the sub_mats attribute. Each instance corresponds to
 an inter- or intra-chromosomal matrix and the Hi-C matrix of each chromosome is
 loaded and preprocessed upon instantiation.
 """
+
 from __future__ import absolute_import
 from . import io as cio
 import multiprocessing as mp
@@ -139,7 +140,7 @@ class HicGenome:
         if sample is not None:
             sample = float(sample)
             try:
-                _ = self.clr.info['sum']
+                _ = self.clr.info["sum"]
             except KeyError:
                 raise IOError(
                     "sum info missing from cool file. Please fix the file."
@@ -158,7 +159,7 @@ class HicGenome:
                 else:
                     raise ValueError("Sample must be a positive value or None")
             except TypeError:
-                sys.stderr.write('sample must be a positive float or integer')
+                sys.stderr.write("sample must be a positive float or integer")
                 raise
         else:
             self.sample = sample
@@ -175,11 +176,10 @@ class HicGenome:
                 [s.shape[0] for s in self.kernel_config["kernels"]]
             )
         except (ValueError, TypeError):
-
             self.max_dist = None
             self.largest_kernel = 3
 
-    def normalize(self, norm='auto', n_mads=5, threads=1):
+    def normalize(self, norm="auto", n_mads=5, threads=1):
         """
         If the instance's cooler is not balanced, finds detectable bins and
         applies ICE normalisation to the whole genome matrix. Newly computed
@@ -200,9 +200,9 @@ class HicGenome:
         threads : int
             Number of parallel threads to use for normalization.
         """
-        if norm not in ['auto', 'raw', 'force']:
+        if norm not in ["auto", "raw", "force"]:
             raise ValueError("norm must be one of: auto, raw, force")
-        if "weight" in self.bins.columns and norm != 'force':
+        if "weight" in self.bins.columns and norm != "force":
             sys.stderr.write("Matrix already balanced, reusing weights\n")
         else:
             pool = mp.Pool(threads)
@@ -221,7 +221,7 @@ class HicGenome:
             print("Whole genome matrix balanced")
             # Reload bins attribute to include the weight  column
             self.bins = self.clr.bins()[:]
-        if norm == 'raw':
+        if norm == "raw":
             self.use_norm = False
         else:
             self.use_norm = True
@@ -252,7 +252,7 @@ class HicGenome:
         if self.inter:
             sub_mats = pd.DataFrame(
                 np.zeros(
-                    (int(n_chroms ** 2 / 2 + n_chroms / 2), 3), dtype=object
+                    (int(n_chroms**2 / 2 + n_chroms / 2), 3), dtype=object
                 ),
                 columns=sub_cols,
             )
@@ -285,16 +285,16 @@ class HicGenome:
                         d[(d >= s2) & (d < e2)] - s2,
                     )
                     map_kwargs = {
-                        'smooth': self.smooth,
-                        'sample': self.sample,
-                        'dump': self.dump,
-                        'use_norm': self.use_norm,
-                        'extent': [(s1, e1), (s2, e2)],
-                        'detectable_bins': sub_mat_detectable_bins,
-                        'name': f"{chr1}-{chr2}",
+                        "smooth": self.smooth,
+                        "sample": self.sample,
+                        "dump": self.dump,
+                        "use_norm": self.use_norm,
+                        "extent": [(s1, e1), (s2, e2)],
+                        "detectable_bins": sub_mat_detectable_bins,
+                        "name": f"{chr1}-{chr2}",
                     }
                     if i1 == i2:
-                        sub_mats.loc[sub_mat_idx, 'contact_map'] = ContactMap(
+                        sub_mats.loc[sub_mat_idx, "contact_map"] = ContactMap(
                             self.clr,
                             inter=False,
                             max_dist=self.max_dist,
@@ -302,27 +302,27 @@ class HicGenome:
                             **map_kwargs,
                         )
                     else:
-                        sub_mats.loc[sub_mat_idx, 'contact_map'] = ContactMap(
+                        sub_mats.loc[sub_mat_idx, "contact_map"] = ContactMap(
                             self.clr,
                             inter=True,
                             **map_kwargs,
                         )
-                    sub_mats.loc[sub_mat_idx, 'chr1'] = chr1
-                    sub_mats.loc[sub_mat_idx, 'chr2'] = chr2
+                    sub_mats.loc[sub_mat_idx, "chr1"] = chr1
+                    sub_mats.loc[sub_mat_idx, "chr2"] = chr2
                     sub_mat_idx += 1
         cio.progress(
             sub_mat_idx,
             sub_mats.shape[0],
             (
-                f"{sub_mats.loc[sub_mat_idx-1, 'chr1']}-"
-                f"{sub_mats.loc[sub_mat_idx-1, 'chr2']}\n"
-            )
+                f"{sub_mats.loc[sub_mat_idx - 1, 'chr1']}-"
+                f"{sub_mats.loc[sub_mat_idx - 1, 'chr2']}\n"
+            ),
         )
         self.sub_mats = sub_mats
         print("Sub matrices extracted")
 
     def gather_sub_matrices(self):
-        """Gathers all processed sub_matrices into a whole genome matrix """
+        """Gathers all processed sub_matrices into a whole genome matrix"""
         gathered = sp.csr_matrix(self.clr.shape)
         # Fill empty whole genome matrix with processed submatrices
         for i1, r1 in self.sub_mats.iterrows():
@@ -526,7 +526,9 @@ class ContactMap:
 
     def create_mat(self):
         (s1, e1), (s2, e2) = self.extent
-        self.matrix = self.clr.matrix(sparse=True, balance=self.use_norm)[s1:e1, s2:e2]
+        self.matrix = self.clr.matrix(sparse=True, balance=self.use_norm)[
+            s1:e1, s2:e2
+        ]
         # Subsample contacts if requested
         if self.sample is not None:
             self.subsample(self.sample, balance=self.use_norm)
@@ -542,8 +544,18 @@ class ContactMap:
         # to deduce missing bins
         else:
             self.matrix = self.matrix.tocsr()
-            self.matrix[preproc.valid_to_missing(self.detectable_bins[0], self.matrix.shape[0]), :] = 0
-            self.matrix[:, preproc.valid_to_missing(self.detectable_bins[1], self.matrix.shape[1])] = 0
+            self.matrix[
+                preproc.valid_to_missing(
+                    self.detectable_bins[0], self.matrix.shape[0]
+                ),
+                :,
+            ] = 0
+            self.matrix[
+                :,
+                preproc.valid_to_missing(
+                    self.detectable_bins[1], self.matrix.shape[1]
+                ),
+            ] = 0
             self.matrix = self.matrix.tocoo()
         self.matrix.eliminate_zeros()
 
@@ -586,14 +598,14 @@ class ContactMap:
             )
             # Balance the subsampled submatrix using precomputed weights
         if balance:
-            weights = self.clr.bins()['weight']  # view
+            weights = self.clr.bins()["weight"]  # view
             bias_rows = weights[s1:e1].values
             bias_cols = weights[s2:e2].values
             self.matrix.data = (
-                bias_rows[self.matrix.row] *
-                bias_cols[self.matrix.col] *
-                self.matrix.data
-                )
+                bias_rows[self.matrix.row]
+                * bias_cols[self.matrix.col]
+                * self.matrix.data
+            )
 
     @DumpMatrix("01_process_inter")
     def preprocess_inter_matrix(self):

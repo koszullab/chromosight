@@ -20,9 +20,7 @@
 # -- Project information -----------------------------------------------------
 
 project = "chromosight"
-copyright = (
-    "2020, Cyril Matthey-Doret, Axel Breuer, Axel Cournac"
-)
+copyright = "2020, Cyril Matthey-Doret, Axel Breuer, Axel Cournac"
 author = "Cyril Matthey-Doret, Axel Breuer, Remi Montagne, Lyam Baudry, Axel Cournac"
 
 # The short X.Y version
@@ -87,7 +85,7 @@ pygments_style = None
 # a list of builtin themes.
 #
 html_theme = "default"
-html_favicon = 'logo/chromosight_favicon.png'
+html_favicon = "logo/chromosight_favicon.png"
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
 # documentation.
