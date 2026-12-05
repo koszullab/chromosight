@@ -1,0 +1,181 @@
+[build-system]
+# 1.27 is the first hatchling that writes PEP 639 license metadata.
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chromosight"
+version = "1.6.3"
+description = "Detect loops (and other patterns) in Hi-C contact maps."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Cyril Matthey-Doret" },
+    { name = "Lyam Baudry" },
+    { name = "Axel Breuer" },
+    { name = "Rémi Montagne" },
+    { name = "Nadège Guiglielmoni" },
+    { name = "Vittore Scolari" },
+    { name = "Etienne Jean" },
+    { name = "Arnaud Campeas" },
+    { name = "Philippe Henri Chanut" },
+    { name = "Edgar Oriol" },
+    { name = "Adrien Méot" },
+    { name = "Laurent Politis" },
+    { name = "Antoine Vigouroux" },
+    { name = "Pierrick Moreau" },
+    { name = "Romain Koszul" },
+    { name = "Axel Cournac", email = "axel.cournac@pasteur.fr" },
+]
+maintainers = [
+    { name = "Axel Cournac", email = "axel.cournac@pasteur.fr" },
+    { name = "Cyril Matthey-Doret" },
+    { name = "Nadège Guiglielmoni" },
+]
+keywords = ["hi-c", "chromatin-loops", "pattern-detection", "computer-vision", "genomics"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+]
+# Every runtime dependency has a floor, and every floor a reason, the oldest
+# version the bounds job passes with (CONVENTIONS.md § 3).
+dependencies = [
+]
+
+[project.optional-dependencies]
+# Optional runtime features only, never tools (CONVENTIONS.md § 2).
+
+[dependency-groups]
+# Never published (CONVENTIONS.md § 2): `uv sync` installs dev, and
+# `uv run --only-group docs …` the docs alone.
+dev = [
+    "bump-my-version>=1.2",
+    "diff-cover>=9",
+    "pre-commit>=4",
+    "pytest>=8",
+    "pytest-cov>=6",
+    "ruff>=0.17.4",
+    "ty>=0.0.38",
+]
+docs = [
+    "zensical>=0.0.43",
+    "mkdocstrings[python]>=0.25",
+]
+
+[project.urls]
+Homepage = "https://github.com/koszullab/chromosight"
+Documentation = "https://koszullab.github.io/chromosight/"
+Repository = "https://github.com/koszullab/chromosight"
+Changelog = "https://koszullab.github.io/chromosight/changelog/"
+Issues = "https://github.com/koszullab/chromosight/issues"
+
+[project.scripts]
+chromosight = "chromosight.cli.chromosight:cli"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chromosight"]
+
+[tool.hatch.build.targets.sdist]
+# The sources, the tests and their data, README, LICENSE, CITATION.cff and the
+# changelog: what packagers build and test from. Repository tooling and media
+# stay out.
+exclude = [
+    "/.github",
+    "/uv.lock",
+    "/.pre-commit-config.yaml",
+    "/Makefile",
+    "/AGENTS.md",
+    "/benchmarks",
+    "/docs/images",
+]
+
+[tool.ruff]
+line-length = 79
+target-version = "py310"
+# chromokit's report kit, linted and formatted in chromokit.
+extend-exclude = ["src/chromosight/_report"]
+
+[tool.ruff.lint]
+# An explicit list, so that upgrading ruff never changes the rules.
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    "E501",  # the formatter wraps code; long strings and docstrings are allowed
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ty.src]
+# chromokit's report kit, type-checked in chromokit.
+exclude = ["src/chromosight/_report"]
+
+[tool.pytest.ini_options]
+minversion = "8"
+testpaths = ["tests"]
+xfail_strict = true
+addopts = [
+    "-ra",
+    "--strict-config",
+    "--strict-markers",
+    "--cov=chromosight",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+]
+
+[tool.coverage.run]
+# chromokit's report kit is tested in chromokit.
+omit = ["*/chromosight/_report/*"]
+
+[tool.bumpversion]
+current_version = "1.6.3"
+commit = true
+tag = true
+tag_name = "v{new_version}"
+message = "chore(release): v{new_version}"
+allow_dirty = false
+
+# The package's own entries: the name anchors the search, keeping it off
+# current_version above and off the other packages of uv.lock.
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = "name = \"chromosight\"\nversion = \"{current_version}\""
+replace = "name = \"chromosight\"\nversion = \"{new_version}\""
+
+[[tool.bumpversion.files]]
+filename = "uv.lock"
+search = "name = \"chromosight\"\nversion = \"{current_version}\""
+replace = "name = \"chromosight\"\nversion = \"{new_version}\""
+
+[[tool.bumpversion.files]]
+# The version the documentation's header and footer show.
+filename = "zensical.toml"
+search = 'release = "{current_version}"'
+replace = 'release = "{new_version}"'
+
+[[tool.bumpversion.files]]
+# The Unreleased entries become this version's section, under a fresh Unreleased.
+filename = "docs/changelog.md"
+search = "## Unreleased"
+replace = "## Unreleased\n\n## [{new_version}] - {now:%Y-%m-%d}"
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+search = 'version: "{current_version}"'
+replace = 'version: "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+regex = true
+search = 'date-released: "\d{{4}}-\d{{2}}-\d{{2}}"'
+replace = 'date-released: "{now:%Y-%m-%d}"'
