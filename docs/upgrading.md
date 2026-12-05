@@ -20,7 +20,7 @@ same way, with these exceptions:
 
 | Command line | 1.6 | 1.7 |
 |---|---|---|
-| A long option shortened, `--pat borders` | taken as `--pattern borders` | refused, with the full name suggested |
+| A long option shortened, `--pat borders` | taken for `--pattern` | refused, with the full name suggested |
 | An option before the command, `chromosight -t 2 detect …` | taken | refused: options go after the command |
 | A command line the parser refuses | exit code 1 | exit code 2, with a message saying why |
 | `chromosight` alone | prints the usage, exit code 1 | prints the help, exit code 2 |
