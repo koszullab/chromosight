@@ -63,6 +63,9 @@ preferred-citation:
   title: "Computer vision for pattern detection in chromosome contact maps"
   journal: "Nature Communications"
   year: 2020
+  month: 11
+  volume: 11
+  start: 5795
   doi: "10.1038/s41467-020-19562-7"
   authors:
     - family-names: "Matthey-Doret"
