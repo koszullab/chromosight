@@ -73,7 +73,7 @@ def test_hic_genome_normalize(path):
 
 
 class TestHicGenome(unittest.TestCase):
-    def contact_map_subsample(self, path=COOL_TEST):
+    def test_contact_map_subsample(self, path=COOL_TEST):
         """Check results and error handling of contacts subsampling"""
         with self.assertRaises(ValueError):
             ccm.HicGenome(path, sample=-1)
@@ -92,8 +92,6 @@ class TestHicGenome(unittest.TestCase):
                 s1:e1, s2:e2
             ].sum()
             sub.subsample(0.7, balance=False)
-            breakpoint()
-            print(0.7 * ori_sum, sub.matrix.sum())
             assert np.isclose(int(0.7 * ori_sum), sub.matrix.sum())
 
 
