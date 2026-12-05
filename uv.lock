@@ -222,15 +222,15 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "click" },
-    { name = "cooler" },
-    { name = "jsonschema" },
-    { name = "matplotlib" },
-    { name = "numpy" },
-    { name = "pandas" },
-    { name = "rich-click" },
-    { name = "scikit-learn" },
-    { name = "scipy", specifier = ">=1.3" },
+    { name = "click", specifier = ">=8.0" },
+    { name = "cooler", specifier = ">=0.8.2" },
+    { name = "jsonschema", specifier = ">=3.1" },
+    { name = "matplotlib", specifier = ">=3.5" },
+    { name = "numpy", specifier = ">=1.21.2" },
+    { name = "pandas", specifier = ">=1.3.3" },
+    { name = "rich-click", specifier = ">=1.9" },
+    { name = "scikit-learn", specifier = ">=1.0.2" },
+    { name = "scipy", specifier = ">=1.7.2" },
 ]
 
 [package.metadata.requires-dev]

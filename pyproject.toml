@@ -51,15 +51,26 @@ classifiers = [
 # Every runtime dependency has a floor, and every floor a reason, the oldest
 # version the bounds job passes with (CONVENTIONS.md § 3).
 dependencies = [
-    "click",
-    "cooler",
-    "jsonschema",
-    "matplotlib",
-    "numpy",
-    "pandas",
-    "rich-click",
-    "scikit-learn",
-    "scipy>=1.3",
+    # Each floor is the oldest release that the tests pass with on Python
+    # 3.10, which ci.yml's bounds job checks (CONVENTIONS.md § 3).
+    # The first releases with wheels for Python 3.10. scipy's floor was 1.3,
+    # which has none.
+    "matplotlib>=3.5",
+    "numpy>=1.21.2",
+    "pandas>=1.3.3",
+    "scikit-learn>=1.0.2",
+    "scipy>=1.7.2",
+    # 0.8.1's create_cooler, which test_load_cool uses, does not take its
+    # DataFrame of pixels.
+    "cooler>=0.8.2",
+    # 3.0 imports pkg_resources, which setuptools no longer ships.
+    "jsonschema>=3.1",
+    # The command line. rich-click 1.9 is the first release that accepts
+    # `help=` on click arguments, and click's floor is rich-click's. The
+    # bounds job runs click 8.1.8, the oldest that zensical (the docs group)
+    # allows; 8.0.0 passed the tests too.
+    "click>=8.0",
+    "rich-click>=1.9",
 ]
 
 [project.optional-dependencies]
