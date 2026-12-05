@@ -189,7 +189,7 @@ class HicGenome:
 
         Parameters
         ----------
-        force_norm : str
+        norm : str
             Normalization behaviour. If 'auto', existing weights are reused and
             matrix is balanced only in the absence of weights. If 'raw', raw
             contact values are used. If 'force', weights are recomputed and the
@@ -345,7 +345,7 @@ class HicGenome:
             Name of the first chromosome of the sub matrix (rows).
         chr2 : str
             Name of the second chromosome of the sub matrix (cols).
-        pattern : pandas.DataFrame
+        patterns : pandas.DataFrame
             A dataframme of pattern coordinates. Each row is a pattern and
             columns should be bin1 and bin2, for row and column coordinates in
             the Hi-C matrix, respectively.
@@ -376,7 +376,7 @@ class HicGenome:
             Name of the first chromosome of the sub matrix (rows).
         chr2 : str
             Name of the second chromosome of the sub matrix (cols).
-        pattern : pandas.DataFrame
+        patterns : pandas.DataFrame
             A dataframme of pattern coordinates. Each row is a pattern and
             columns should be bin1 and bin2, for row and column coordinates in
             the Hi-C matrix, respectively.

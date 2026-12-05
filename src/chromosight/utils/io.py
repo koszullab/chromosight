@@ -24,7 +24,7 @@ def load_cool(cool_path):
 
     Parameters
     ----------
-    cool : str
+    cool_path : str
         Path to the input .cool file.
 
     Returns
@@ -87,8 +87,7 @@ def load_kernel_config(kernel, custom=False):
 
     A kernel config file is a JSON file with the following structure:
 
-    .. code-block:: JSON
-
+    ```
     {
         "name": str,
         "kernels": [
@@ -103,7 +102,7 @@ def load_kernel_config(kernel, custom=False):
         "pearson": float
         "resolution": int
     }
-
+    ```
 
     The kernels field should contain a list of path to kernel matrices to be
     loaded. These path should be relative to the config file. When loaded, the
@@ -214,11 +213,8 @@ def write_patterns(coords, output_prefix, dec=10):
     coords : pandas.DataFrame
         Pandas dataframe containing the coordinates and score of
         one detected pattern per row.
-    pattern_name : str
-        Name of the pattern. Will be the basename of the output
-        file.
-    output_dir : str
-        Output path where the file will be saved.
+    output_prefix : str
+        Path prefix of the output file, to which ".tsv" is added.
     dec : int
         Number of decimals to keep in correlation scores and p-values.
     """
@@ -239,7 +235,7 @@ def save_windows(windows, output_prefix, fmt="json"):
     output_prefix : str
         Output path where the file will be saved, an extension will be added
         based on the value of "format".
-    format : str
+    fmt : str
         Format in which to save windows. Can be either npy for
         numpy's binary format, or json for a general purpose text
         format.

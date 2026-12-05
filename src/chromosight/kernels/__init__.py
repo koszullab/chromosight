@@ -5,18 +5,17 @@ key-value pairs from the kernel's json file, with the kernel matrices
 pre-loaded under the "kernels" key. Here is the kernel submodule can be used to
 extract the first borders kernel:
 
-.. code-block:: python
-
-    import chromosight.kernels as ck
-    kernel = ck.borders['kernels'][0]
+```python
+import chromosight.kernels as ck
+kernel = ck.borders['kernels'][0]
+```
 
 A list of all available kernel names can also be accessed directly:
 
-.. code-block:: python
-
-    import chromosight.kernels as ck
-    names = ck.kernel_names
-
+```python
+import chromosight.kernels as ck
+names = ck.kernel_names
+```
 """
 
 import pathlib

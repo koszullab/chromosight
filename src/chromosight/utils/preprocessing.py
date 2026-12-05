@@ -426,7 +426,7 @@ def frame_missing_mask(mask, kernel_shape, sym_upper=False, max_dist=None):
     ----------
     mask : scipy.sparse.csr_matrix of bool
         The mask around which to add margins.
-    kernels_shape : tuple of ints
+    kernel_shape : tuple of ints
         The number of rows and kernel in the input kernel. Margins will be half
         these values.
     sym_upper : bool

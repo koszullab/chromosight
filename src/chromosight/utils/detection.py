@@ -616,6 +616,8 @@ def xcorr2(signal, kernel, threshold=1e-4, tsvd=None):
         proportion of information. Factorisation speeds up convolution at
         the cost of a loss of information. If the number of singular vectors
         required to retain the desired information isDisabled by default.
+
+    Returns
     -------
     out: scipy.sparse.csr_matrix or numpy.array
         Convolution product of signal by kernel. Same type as the input signal.

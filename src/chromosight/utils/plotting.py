@@ -38,8 +38,8 @@ def plot_whole_matrix(
 
     Parameters
     ----------
-    mat : scipy.sparse.csr_matrix
-        The whole genome Hi-C matrix to be visualized.
+    clr : cooler.Cooler
+        The Hi-C contact map to be visualized.
     patterns : pandas.DataFrame
         The set of patterns to be plotted on top of the matrix. One pattern per
         row, 3 columns: bin1, bin2 and score of types int, int and float,
