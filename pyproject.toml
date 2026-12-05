@@ -51,12 +51,13 @@ classifiers = [
 # Every runtime dependency has a floor, and every floor a reason, the oldest
 # version the bounds job passes with (CONVENTIONS.md § 3).
 dependencies = [
+    "click",
     "cooler",
-    "docopt",
     "jsonschema",
     "matplotlib",
     "numpy",
     "pandas",
+    "rich-click",
     "scikit-learn",
     "scipy>=1.3",
 ]
@@ -89,7 +90,7 @@ Changelog = "https://koszullab.github.io/chromosight/changelog/"
 Issues = "https://github.com/koszullab/chromosight/issues"
 
 [project.scripts]
-chromosight = "chromosight.cli.chromosight:main"
+chromosight = "chromosight.cli.chromosight:cli"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/chromosight"]
@@ -145,7 +146,6 @@ ignore = [
 "src/chromosight/utils/plotting.py" = ["SIM108"]
 "src/chromosight/utils/preprocessing.py" = ["SIM105", "SIM108"]
 "src/chromosight/utils/stats.py" = ["SIM102"]
-"tests/test_chromosight.py" = ["RUF005", "SIM115"]
 "tests/test_contacts_map.py" = ["E712"]
 "tests/test_detection.py" = ["B905", "RUF059"]
 "tests/test_io.py" = ["B011", "SIM115"]

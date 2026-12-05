@@ -1,152 +1,18 @@
 #!/usr/bin/env python3
-"""Pattern exploration and detection
+"""Chromosight's command line: pattern exploration and detection.
 
 Explore and detect patterns (loops, borders, centromeres, etc.) in Hi-C contact
-maps with pattern matching.
+maps with pattern matching. ``cli`` is the ``chromosight`` command, a
+rich-click group of ``detect``, ``quantify``, ``generate-config``,
+``list-kernels``, ``test`` and ``report``.
 
-Usage:
-    chromosight detect  [--kernel-config=FILE] [--pattern=loops]
-                        [--pearson=auto] [--win-size=auto] [--iterations=auto]
-                        [--win-fmt={json,npy}] [--norm={auto,raw,force}]
-                        [--subsample=no] [--inter] [--tsvd] [--smooth-trend]
-                        [--n-mads=5] [--min-dist=0] [--max-dist=auto]
-                        [--no-plotting] [--min-separation=auto] [--dump=DIR]
-                        [--threads=1] [--perc-zero=auto]
-                        [--perc-undetected=auto] <contact_map> <prefix>
-    chromosight generate-config [--preset loops] [--click contact_map]
-                        [--norm={auto,raw,norm}] [--win-size=auto] [--n-mads=5]
-                        [--chroms=CHROMS] [--inter] [--threads=1] <prefix>
-    chromosight quantify [--inter] [--pattern=loops] [--subsample=no]
-                         [--win-fmt=json] [--kernel-config=FILE] [--norm={auto,raw,norm}]
-                         [--threads=1] [--n-mads=5] [--win-size=auto]
-                         [--perc-undetected=auto] [--perc-zero=auto]
-                         [--no-plotting] [--tsvd] <bed2d> <contact_map> <prefix>
-    chromosight list-kernels [--long] [--mat] [--name=kernel_name]
-    chromosight test
-
-    detect:
-        performs pattern detection on a Hi-C contact map via template matching
-    generate-config:
-        Generate pre-filled config files to use for detect and quantify.
-        A config consists of a JSON file describing parameters for the
-        analysis and path pointing to kernel matrices files. Those matrices
-        files are tsv files with numeric values as kernel to use for
-        convolution.
-    quantify:
-        Given a list of pairs of positions and a contact map, computes the
-        correlation coefficients between those positions and the kernel of the
-        selected pattern.
-    list-kernels:
-        Prints information about available kernels.
-    test:
-        Download example data and run loop detection on it.
-
-Arguments for detect:
-    contact_map                 The Hi-C contact map to detect patterns on, in
-                                cool format.
-    prefix                      Common path prefix used to generate output files.
-                                Extensions will be added for each file.
-
-Arguments for quantify:
-    bed2d                       Tab-separated text files with columns chrom1, start1
-                                end1, chrom2, start2, end2. Each line correspond to
-                                a pair of positions (i.e. a position in the matrix).
-    contact_map                 Path to the contact map, in cool format.
-    prefix                      Common path prefix used to generate output files.
-                                Extensions will be added for each file.
-
-Arguments for generate-config:
-    prefix                      Path prefix for config files. If prefix is a/b,
-                                files a/b.json and a/b.1.txt will be generated.
-                                If a given pattern has N kernel matrices, N txt
-                                files are created they will be named a/b.[1-N].txt.
-    -e, --preset=loops          Generate a preset config for the given pattern.
-                                Preset configs available are "loops" and
-                                "borders". [default: loops]
-    -c, --click=contact_map     Show input contact map and uses double clicks from
-                                user to build the kernel. Warning: memory-heavy,
-                                reserve for small genomes or subsetted matrices.
-    -C, --chroms=CHROMS         Comma-separated list of chromosome names. When used
-                                with --click, this will show each chromosome's
-                                one-by-one sequentially instead of the whole genome.
-                                This is useful to reduce memory usage.
-
-Arguments for list-kernels:
-    --name=kernel_name      Only show information related to a particular
-                            kernel.[default: all]
-    --long                  Show default parameters in addition to kernel names.
-    --mat                   Prints an ascii representation of the kernel matrix.
-
-Basic options:
-    -h, --help                  Display this help message.
-    --version                   Display the program's current version.
-    --verbose                   Displays the logo.
-    -n, --norm={auto,raw,force} Normalization / balancing behaviour. auto: weights
-                                present in the cool file are used. raw: raw contact
-                                values are used. force: recompute weights and
-                                overwrite existing values. raw[default: auto]
-    -I, --inter                 Enable to consider interchromosomal contacts.
-                                Warning: Experimental feature with high memory
-                                consumption, only use with small matrices.
-    -m, --min-dist=auto         Minimum distance from the diagonal (in base pairs).
-                                at which detection should operate. [default: auto]
-    -M, --max-dist=auto         Maximum distance from the diagonal (in base pairs)
-                                for detection. [default: auto]
-    -P, --pattern=loops         Which pattern to detect. This will use preset
-                                configurations for the given pattern. Possible
-                                values are: loops, loops_small, borders, hairpins and
-                                centromeres. [default: loops]
-    -p, --pearson=auto          Pearson correlation threshold when detecting patterns
-                                in the contact map. Lower values leads to potentially
-                                more detections, but more false positives. [default: auto]
-    -s, --subsample=INT         If greater than 1, subsample INT contacts from the
-                                matrix. If between 0 and 1, subsample a proportion of
-                                contacts instead. Useful when comparing matrices with
-                                different coverages. [default: no]
-    -t, --threads=1             Number of CPUs to use in parallel. [default: 1]
-    -u, --perc-undetected=auto  Maximum percentage of non-detectable pixels (nan) in
-                                windows allowed to report patterns. [default: auto]
-    -z, --perc-zero=auto        Maximum percentage of empty (0) pixels in windows
-                                allowed to report patterns. [default: auto]
-
-Advanced options:
-    -d, --dump=DIR              Directory where to save matrix dumps during
-                                processing and detection. Each dump is saved as
-                                a compressed npz of a sparse matrix and can be
-                                loaded using scipy.sparse.load_npz.
-    -i, --iterations=auto       How many iterations to perform after the first
-                                template-based pass. [default: 1]
-    -k, --kernel-config=FILE    Optionally give a path to a custom JSON kernel
-                                config path. Use this to override pattern if
-                                you do not want to use one of the preset
-                                patterns.
-    --no-plotting               Disable generation of pileup plots.
-    -N, --n-mads=5              Maximum number of median absolute deviations below
-                                the median of the bin sums distribution allowed to
-                                consider detectable bins. [default: 5]
-    -S, --min-separation=auto   Minimum distance required between patterns, in
-                                basepairs. If two patterns are closer than this
-                                distance in both axes, the one with the lowest
-                                score is discarded. [default: auto]
-    -T, --smooth-trend          Use isotonic regression when detrending to reduce
-                                noise at long ranges. Do not enable this for circular
-                                genomes.
-    -V, --tsvd                  Enable kernel factorisation via truncated svd.
-                                Accelerates detection, at the cost of slight
-                                inaccuracies. Singular matrices are truncated to
-                                retain 99.9% of the information in the kernel.
-    -w, --win-fmt={json,npy}    File format used to store individual windows
-                                around each pattern. Window order matches
-                                patterns inside the associated text file.
-                                Possible formats are json and npy. [default: json]
-    -W, --win-size=auto         Window size (width), in pixels, to use for the
-                                kernel when computing correlations. The pattern
-                                kernel will be resized to match this size. Linear
-                                linear interpolation is used to fill between pixels.
-                                If not specified, the default kernel size will
-                                be used instead. [default: auto]
-
-
+Each command passes what it parsed to its ``cmd_*`` function as the
+dictionary docopt gave them up to Chromosight 1.6: every option and argument
+of the old usage text, keyed by its name there (``"--pattern"``,
+``"<contact_map>"``) with docopt's values, strings as they were typed and
+defaults as the usage text gave them, and the command's own key set to
+``True`` (``"detect"``). So the ``cmd_*`` functions, and code that calls them
+with such a dictionary, work as they did.
 """
 
 import io
@@ -159,10 +25,10 @@ import sys
 import tempfile
 from contextlib import contextmanager
 
-import docopt
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import rich_click as click
 import scipy.ndimage as ndi
 
 import chromosight.kernels as ck
@@ -970,48 +836,555 @@ def logo_version(logo, ver):
     return f"{ascii_logo} Chromosight version {ver}"
 
 
+def _run_test(args):
+    """Run ``chromosight test``: :func:`cmd_test`, its log compared with the
+    one this version is expected to write."""
+    with capture_ouput() as stderr:
+        cmd_test(args)
+
+    obs_log = stderr.read()
+    sys.stderr.write(obs_log)
+
+    # remove progress bars and \r chars
+    obs_log_lines = {
+        u.strip("\x1b[K") for u in set(obs_log.split("\n")) if "\r" not in u
+    }
+    exp_log_lines = set(TEST_LOG.split("\n"))
+
+    if len(exp_log_lines ^ obs_log_lines):
+        sys.stderr.write(
+            "\nWarning, the test log differed from the "
+            "expected one. This means the program changed its output from"
+            "previous versions. You may ignore this if you are not a "
+            "developer.\n\n"
+            f"Here is the expected log:\n\n{TEST_LOG}\n"
+        )
+
+
+# The command line. Each command hands what it parsed to its cmd_* function
+# as the dictionary docopt gave it (the module's docstring).
+
+#: The docopt dictionary's values for what a command line did not give: the
+#: default the usage text named, None for another option that takes a value,
+#: False for a flag, and False for each command but the one that runs.
+_DOCOPT_DEFAULTS = {
+    "--chroms": None,
+    "--click": None,
+    "--dump": None,
+    "--inter": False,
+    "--iterations": "1",
+    "--kernel-config": None,
+    "--long": False,
+    "--mat": False,
+    "--max-dist": "auto",
+    "--min-dist": "auto",
+    "--min-separation": "auto",
+    "--n-mads": "5",
+    "--name": "all",
+    "--no-plotting": False,
+    "--norm": "auto",
+    "--pattern": "loops",
+    "--pearson": "auto",
+    "--perc-undetected": "auto",
+    "--perc-zero": "auto",
+    "--preset": "loops",
+    "--smooth-trend": False,
+    "--subsample": "no",
+    "--threads": "1",
+    "--tsvd": False,
+    "--win-fmt": "json",
+    "--win-size": "auto",
+    "<bed2d>": None,
+    "<contact_map>": None,
+    "<prefix>": None,
+    "detect": False,
+    "generate-config": False,
+    "list-kernels": False,
+    "quantify": False,
+    "test": False,
+}
+#: The positional arguments, which the docopt dictionary names <name>.
+_ARGUMENTS = ("bed2d", "contact_map", "prefix")
+
+
+def _docopt_args(command, parsed):
+    """The dictionary docopt gave ``cmd_*`` for a command line: what the
+    command parsed, keyed by the usage text's names, over the defaults."""
+    args = dict(_DOCOPT_DEFAULTS, **{command: True})
+    for name, value in parsed.items():
+        if name in _ARGUMENTS:
+            args[f"<{name}>"] = value
+        else:
+            args["--" + name.replace("_", "-")] = value
+    return args
+
+
+def _print_version(ctx, _param, value):
+    """``chromosight --version``: the logo, then the version."""
+    if value and not ctx.resilient_parsing:
+        click.echo(logo_version(LOGO, __version__))
+        ctx.exit()
+
+
+def _value(*names, default=None, metavar, help):
+    """An option that takes a value, kept as the string typed, as docopt kept
+    it: the cmd_* functions convert it."""
+    return click.option(
+        *names,
+        default=default,
+        show_default=default is not None,
+        metavar=metavar,
+        help=help,
+    )
+
+
+def _flag(*names, help):
+    """An option that takes no value."""
+    return click.option(*names, is_flag=True, help=help)
+
+
+# The options, as the usage text of Chromosight 1.6 described them: those of
+# detect, quantify and generate-config are the same options.
+_KERNEL_CONFIG = _value(
+    "-k",
+    "--kernel-config",
+    metavar="FILE",
+    help=(
+        "Optionally give a path to a custom JSON kernel config path. Use "
+        "this to override pattern if you do not want to use one of the "
+        "preset patterns."
+    ),
+)
+_PEARSON = _value(
+    "-p",
+    "--pearson",
+    default="auto",
+    metavar="FLOAT",
+    help=(
+        "Pearson correlation threshold when detecting patterns in the "
+        "contact map. Lower values lead to potentially more detections, but "
+        "more false positives."
+    ),
+)
+_WIN_SIZE = _value(
+    "-W",
+    "--win-size",
+    default="auto",
+    metavar="INT",
+    help=(
+        "Window size (width), in pixels, to use for the kernel when "
+        "computing correlations. The pattern kernel will be resized to "
+        "match this size. Linear interpolation is used to fill between "
+        "pixels. If not specified, the default kernel size will be used "
+        "instead."
+    ),
+)
+_ITERATIONS = _value(
+    "-i",
+    "--iterations",
+    default="1",
+    metavar="INT",
+    help=(
+        "How many iterations to perform after the first template-based "
+        "pass. auto takes the kernel config's."
+    ),
+)
+_WIN_FMT = _value(
+    "-w",
+    "--win-fmt",
+    default="json",
+    metavar="FORMAT",
+    help=(
+        "File format used to store individual windows around each pattern. "
+        "Window order matches patterns inside the associated text file. "
+        "Possible formats are json and npy."
+    ),
+)
+_NORM = _value(
+    "-n",
+    "--norm",
+    default="auto",
+    metavar="MODE",
+    help=(
+        "Normalization / balancing behaviour. auto: weights present in the "
+        "cool file are used. raw: raw contact values are used. force: "
+        "recompute weights and overwrite existing values."
+    ),
+)
+_SUBSAMPLE = _value(
+    "-s",
+    "--subsample",
+    default="no",
+    metavar="NUMBER",
+    help=(
+        "If greater than 1, subsample this many contacts from the matrix. If "
+        "between 0 and 1, subsample a proportion of contacts instead. Useful "
+        "when comparing matrices with different coverages."
+    ),
+)
+_INTER = _flag(
+    "-I",
+    "--inter",
+    help=(
+        "Enable to consider interchromosomal contacts. Warning: Experimental "
+        "feature with high memory consumption, only use with small matrices."
+    ),
+)
+_TSVD = _flag(
+    "-V",
+    "--tsvd",
+    help=(
+        "Enable kernel factorisation via truncated svd. Accelerates "
+        "detection, at the cost of slight inaccuracies. Singular matrices "
+        "are truncated to retain 99.9% of the information in the kernel."
+    ),
+)
+_SMOOTH_TREND = _flag(
+    "-T",
+    "--smooth-trend",
+    help=(
+        "Use isotonic regression when detrending to reduce noise at long "
+        "ranges. Do not enable this for circular genomes."
+    ),
+)
+_N_MADS = _value(
+    "-N",
+    "--n-mads",
+    default="5",
+    metavar="FLOAT",
+    help=(
+        "Maximum number of median absolute deviations below the median of "
+        "the bin sums distribution allowed to consider detectable bins."
+    ),
+)
+_MIN_DIST = _value(
+    "-m",
+    "--min-dist",
+    default="auto",
+    metavar="BP",
+    help=(
+        "Minimum distance from the diagonal (in base pairs) at which "
+        "detection should operate."
+    ),
+)
+_MAX_DIST = _value(
+    "-M",
+    "--max-dist",
+    default="auto",
+    metavar="BP",
+    help="Maximum distance from the diagonal (in base pairs) for detection.",
+)
+_NO_PLOTTING = _flag(
+    "--no-plotting", help="Disable generation of pileup plots."
+)
+_MIN_SEPARATION = _value(
+    "-S",
+    "--min-separation",
+    default="auto",
+    metavar="BP",
+    help=(
+        "Minimum distance required between patterns, in basepairs. If two "
+        "patterns are closer than this distance in both axes, the one with "
+        "the lowest score is discarded."
+    ),
+)
+_DUMP = _value(
+    "-d",
+    "--dump",
+    metavar="DIR",
+    help=(
+        "Directory where to save matrix dumps during processing and "
+        "detection. Each dump is saved as a compressed npz of a sparse "
+        "matrix and can be loaded using scipy.sparse.load_npz."
+    ),
+)
+_THREADS = _value(
+    "-t",
+    "--threads",
+    default="1",
+    metavar="INT",
+    help="Number of CPUs to use in parallel.",
+)
+_PERC_ZERO = _value(
+    "-z",
+    "--perc-zero",
+    default="auto",
+    metavar="PERCENT",
+    help=(
+        "Maximum percentage of empty (0) pixels in windows allowed to report "
+        "patterns."
+    ),
+)
+_PERC_UNDETECTED = _value(
+    "-u",
+    "--perc-undetected",
+    default="auto",
+    metavar="PERCENT",
+    help=(
+        "Maximum percentage of non-detectable pixels (nan) in windows "
+        "allowed to report patterns."
+    ),
+)
+
+
+def _pattern(verb):
+    """-P/--pattern, for the command that detects or quantifies."""
+    return _value(
+        "-P",
+        "--pattern",
+        default="loops",
+        metavar="NAME",
+        help=(
+            f"Which pattern to {verb}. This will use preset configurations "
+            "for the given pattern. Possible values are: "
+            f"{', '.join(sorted(ck.kernel_names))} (chromosight list-kernels)."
+        ),
+    )
+
+
+_PREFIX_HELP = (
+    "Common path prefix used to generate output files. Extensions will be "
+    "added for each file."
+)
+
+click.rich_click.COMMAND_GROUPS = {
+    "chromosight": [
+        {"name": "Find patterns", "commands": ["detect", "quantify"]},
+        {"name": "Kernels", "commands": ["generate-config", "list-kernels"]},
+        {"name": "Try it", "commands": ["test"]},
+    ]
+}
+#: The usage text's two sections, basic and advanced options.
+click.rich_click.OPTION_GROUPS = {
+    "chromosight detect": [
+        {
+            "name": "Basic options",
+            "options": [
+                "--pattern",
+                "--pearson",
+                "--min-dist",
+                "--max-dist",
+                "--perc-zero",
+                "--perc-undetected",
+                "--norm",
+                "--subsample",
+                "--inter",
+                "--threads",
+            ],
+        },
+        {
+            "name": "Advanced options",
+            "options": [
+                "--kernel-config",
+                "--win-size",
+                "--iterations",
+                "--win-fmt",
+                "--tsvd",
+                "--smooth-trend",
+                "--n-mads",
+                "--min-separation",
+                "--dump",
+                "--no-plotting",
+            ],
+        },
+    ],
+    "chromosight quantify": [
+        {
+            "name": "Basic options",
+            "options": [
+                "--pattern",
+                "--perc-zero",
+                "--perc-undetected",
+                "--norm",
+                "--subsample",
+                "--inter",
+                "--threads",
+            ],
+        },
+        {
+            "name": "Advanced options",
+            "options": [
+                "--kernel-config",
+                "--win-size",
+                "--win-fmt",
+                "--tsvd",
+                "--n-mads",
+                "--no-plotting",
+            ],
+        },
+    ],
+}
+
+
+@click.group(
+    name="chromosight",
+    context_settings={"help_option_names": ["-h", "--help"]},
+    help=(
+        "Pattern exploration and detection: explore and detect patterns "
+        "(loops, borders, centromeres, etc.) in Hi-C contact maps with "
+        "pattern matching."
+    ),
+)
+@click.option(
+    "--version",
+    is_flag=True,
+    expose_value=False,
+    is_eager=True,
+    callback=_print_version,
+    help="Display the program's current version.",
+)
+def cli():
+    """The ``chromosight`` command."""
+
+
+@cli.command(
+    "detect",
+    help="Detect patterns on a Hi-C contact map via template matching.",
+)
+@_KERNEL_CONFIG
+@_pattern("detect")
+@_PEARSON
+@_WIN_SIZE
+@_ITERATIONS
+@_WIN_FMT
+@_NORM
+@_SUBSAMPLE
+@_INTER
+@_TSVD
+@_SMOOTH_TREND
+@_N_MADS
+@_MIN_DIST
+@_MAX_DIST
+@_NO_PLOTTING
+@_MIN_SEPARATION
+@_DUMP
+@_THREADS
+@_PERC_ZERO
+@_PERC_UNDETECTED
+@click.argument(
+    "contact_map",
+    help="The Hi-C contact map to detect patterns on, in cool format.",
+)
+@click.argument("prefix", help=_PREFIX_HELP)
+def _detect(**parsed):
+    cmd_detect(_docopt_args("detect", parsed))
+
+
+@cli.command(
+    "generate-config",
+    help="Generate pre-filled config files to use for detect and quantify.",
+)
+@_value(
+    "-e",
+    "--preset",
+    default="loops",
+    metavar="NAME",
+    help=(
+        "Generate a preset config for the given pattern. Preset configs "
+        f"available are: {', '.join(sorted(ck.kernel_names))}."
+    ),
+)
+@_value(
+    "-c",
+    "--click",
+    metavar="CONTACT_MAP",
+    help=(
+        "Show input contact map and uses double clicks from user to build "
+        "the kernel. Warning: memory-heavy, reserve for small genomes or "
+        "subsetted matrices."
+    ),
+)
+@_NORM
+@_WIN_SIZE
+@_N_MADS
+@_value(
+    "-C",
+    "--chroms",
+    metavar="CHROMS",
+    help=(
+        "Comma-separated list of chromosome names. When used with --click, "
+        "this will show each chromosome's one-by-one sequentially instead of "
+        "the whole genome. This is useful to reduce memory usage."
+    ),
+)
+@_INTER
+@_THREADS
+@click.argument(
+    "prefix",
+    help=(
+        "Path prefix for config files. A config consists of a JSON file "
+        "describing parameters for the analysis and path pointing to kernel "
+        "matrices files. Those matrices files are tsv files with numeric "
+        "values as kernel to use for convolution. If prefix is a/b, files "
+        "a/b.json and a/b.1.txt will be generated. If a given pattern has N "
+        "kernel matrices, N txt files are created they will be named "
+        "a/b.[1-N].txt."
+    ),
+)
+def _generate_config(**parsed):
+    cmd_generate_config(_docopt_args("generate-config", parsed))
+
+
+@cli.command(
+    "quantify",
+    help=(
+        "Compute pattern matching scores for a list of 2D coordinates on a "
+        "Hi-C matrix."
+    ),
+)
+@_INTER
+@_pattern("quantify")
+@_SUBSAMPLE
+@_WIN_FMT
+@_KERNEL_CONFIG
+@_NORM
+@_THREADS
+@_N_MADS
+@_WIN_SIZE
+@_PERC_UNDETECTED
+@_PERC_ZERO
+@_NO_PLOTTING
+@_TSVD
+@click.argument(
+    "bed2d",
+    help=(
+        "Tab-separated text files with columns chrom1, start1, end1, chrom2, "
+        "start2, end2. Each line correspond to a pair of positions (i.e. a "
+        "position in the matrix)."
+    ),
+)
+@click.argument("contact_map", help="Path to the contact map, in cool format.")
+@click.argument("prefix", help=_PREFIX_HELP)
+def _quantify(**parsed):
+    cmd_quantify(_docopt_args("quantify", parsed))
+
+
+@cli.command(
+    "list-kernels", help="Prints information about available kernels."
+)
+@_flag("--long", help="Show default parameters in addition to kernel names.")
+@_flag("--mat", help="Prints an ascii representation of the kernel matrix.")
+@_value(
+    "--name",
+    default="all",
+    metavar="NAME",
+    help="Only show information related to a particular kernel.",
+)
+def _list_kernels(**parsed):
+    cmd_list_kernels(_docopt_args("list-kernels", parsed))
+
+
+@cli.command(
+    "test", help="Download example data and run loop detection on it."
+)
+def _test():
+    _run_test(_docopt_args("test", {}))
+
+
 def main():
-
-    args = docopt.docopt(__doc__, version=logo_version(LOGO, __version__))
-    detect = args["detect"]
-    generate_config = args["generate-config"]
-    list_kernels = args["list-kernels"]
-    quantify = args["quantify"]
-    test = args["test"]
-    if test:
-        with capture_ouput() as stderr:
-            cmd_test(args)
-
-        obs_log = stderr.read()
-        sys.stderr.write(obs_log)
-
-        # remove progress bars and \r chars
-        obs_log_lines = {
-            u.strip("\x1b[K")
-            for u in set(obs_log.split("\n"))
-            if "\r" not in u
-        }
-        exp_log_lines = set(TEST_LOG.split("\n"))
-
-        if len(exp_log_lines ^ obs_log_lines):
-            sys.stderr.write(
-                "\nWarning, the test log differed from the "
-                "expected one. This means the program changed its output from"
-                "previous versions. You may ignore this if you are not a "
-                "developer.\n\n"
-                f"Here is the expected log:\n\n{TEST_LOG}\n"
-            )
-
-    elif detect:
-        cmd_detect(args)
-    elif generate_config:
-        cmd_generate_config(args)
-    elif list_kernels:
-        cmd_list_kernels(args)
-    elif quantify:
-        cmd_quantify(args)
-
-    return 0
+    """Run the ``chromosight`` command (:data:`cli`): the entry point of
+    Chromosight 1.6 and before, kept for the code that names it."""
+    cli()
 
 
 if __name__ == "__main__":
