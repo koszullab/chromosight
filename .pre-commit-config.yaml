@@ -4,8 +4,13 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      # Not on chromosight's data, kept byte for byte: the outputs of runs
+      # (a table's empty last column ends its lines with a tab) and the
+      # presets' kernel matrices, which the package ships.
       - id: trailing-whitespace
+        exclude: ^(data_test|docs/notebooks|src/chromosight/kernels)/
       - id: end-of-file-fixer
+        exclude: ^(data_test|docs/notebooks|src/chromosight/kernels)/
       - id: check-yaml
       - id: check-toml
       - id: check-json
