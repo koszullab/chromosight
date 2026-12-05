@@ -20,9 +20,9 @@ against a matrix, or to read a run's outputs. The command line itself is in
 ```python
 import chromosight.kernels as ck
 
-ck.kernel_names                   # the presets: "loops", "borders", …
-kernel = ck.loops["kernels"][0]   # the loops' kernel, a 17 × 17 array
-ck.loops["pearson"]               # its threshold, 0.3
+ck.kernel_names  # the presets: "loops", "borders", …
+kernel = ck.loops["kernels"][0]  # the loops' kernel, a 17 × 17 array
+ck.loops["pearson"]  # its threshold, 0.3
 ```
 
 ::: chromosight

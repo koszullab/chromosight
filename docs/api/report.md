@@ -8,8 +8,8 @@ from chromosight.report import read_report, write_report
 
 txt, page, mqc = write_report("results/sample1_loops")
 sections, tables = read_report(txt)
-sections["patterns"]["patterns"]    # "89", as text
-tables["chromosomes"]               # a pandas.DataFrame
+sections["patterns"]["patterns"]  # "89", as text
+tables["chromosomes"]  # a pandas.DataFrame
 ```
 
 ::: chromosight.report
