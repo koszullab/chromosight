@@ -1,4 +1,4 @@
-from nose2.tools import params
+import pytest
 import tempfile
 import os
 import numpy as np
@@ -22,7 +22,7 @@ window_list = []
 
 
 class TestPlotting:
-    def __init__(self):
+    def setup_method(self):
         """Setup function to generate a named tempfile"""
         self.clr = cooler.Cooler("data_test/example.cool")
         # Create tmp temporary file for reading and writing
@@ -31,15 +31,12 @@ class TestPlotting:
         # Give access to full path, dirname and basename in diff variables
         self.tmp_path = tmp_out.name
 
-    def test_distance_plot(self):
-        cup.distance_plot(intra_mats, labels=None, out=self.tmp_path)
-
     def test_pileup_plot(self):
         windows = np.reshape(np.random.randint(100, size=1000), (10, 10, 10))
         pileup_pattern = cud.pileup_patterns(windows)
         cup.pileup_plot(pileup_pattern, self.tmp_path, name="pileup_patterns")
 
-    def test_distance_plot(self):
+    def test_plot_whole_matrix(self):
         rand_rows = np.random.randint(0, self.clr.shape[0], size=10)
         rand_cols = np.random.randint(0, self.clr.shape[1], size=10)
         patterns = pd.DataFrame({"bin1": rand_rows, "bin2": rand_cols})

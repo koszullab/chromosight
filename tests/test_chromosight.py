@@ -1,7 +1,7 @@
 import tempfile
 import os
 import itertools as it
-from nose2.tools import params
+import pytest
 import chromosight.cli.chromosight as ccc
 from docopt import docopt
 
@@ -24,14 +24,16 @@ for i in range(0, len(detect_args) + 1):
         detect_combos.append(combo_split)
 
 
-@params(*detect_combos)
+@pytest.mark.parametrize("combo", detect_combos)
 def test_cmd_detect(combo):
     """Test for proper exit with different combinations of arguments"""
     args = docopt(ccc.__doc__, ["detect", COOL, OUTDIR.name] + combo)
     ccc.cmd_detect(args)
 
 
-@params("loops", "borders", "hairpins", "centromeres")
+@pytest.mark.parametrize(
+    "preset", ["loops", "borders", "hairpins", "centromeres"]
+)
 def test_cmd_generate_config(preset):
     """Test for proper exit with different combinations of arguments"""
     tmpconf = tempfile.NamedTemporaryFile(delete=False)
@@ -42,7 +44,9 @@ def test_cmd_generate_config(preset):
     os.unlink(tmpconf.name)
 
 
-@params("loops", "borders", "hairpins", "centromeres")
+@pytest.mark.parametrize(
+    "pattern", ["loops", "borders", "hairpins", "centromeres"]
+)
 def test_cmd_quantify(pattern):
     """Test for proper exit with different combinations of arguments"""
     args = docopt(

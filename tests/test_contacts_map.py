@@ -3,7 +3,7 @@ import pandas as pd
 import tempfile
 import pathlib
 import unittest
-from nose2.tools import params
+import pytest
 from os.path import isfile, join
 import scipy.sparse as sp
 import chromosight.utils.io as cio
@@ -45,7 +45,7 @@ def test_dump_matrix():
         assert isfile(join(tmpdir, "test_instance_test_dump.npz"))
 
 
-@params(COOL_TEST)
+@pytest.mark.parametrize("path", [COOL_TEST])
 def test_hic_genome(path):
     """Test HicGenome instantiation and matrix splitting with cool files"""
     # Simple instantiation test: no kernel config, no inter matrices
@@ -65,7 +65,7 @@ def test_hic_genome(path):
     assert hic_genome.largest_kernel == ck.loops["kernels"][0].shape[0]
 
 
-@params(COOL_TEST)
+@pytest.mark.parametrize("path", [COOL_TEST])
 def test_hic_genome_normalize(path):
     """Test if normalization of HicGenome object yields expected results"""
     hic_genome = ccm.HicGenome(path)
@@ -74,8 +74,7 @@ def test_hic_genome_normalize(path):
 
 
 class TestHicGenome(unittest.TestCase):
-    @params(COOL_TEST)
-    def contact_map_subsample(self, path):
+    def contact_map_subsample(self, path=COOL_TEST):
         """Check results and error handling of contacts subsampling"""
         with self.assertRaises(ValueError):
             ccm.HicGenome(path, sample=-1)
@@ -99,7 +98,7 @@ class TestHicGenome(unittest.TestCase):
             assert np.isclose(int(0.7 * ori_sum), sub.matrix.sum())
 
 
-@params(COOL_TEST)
+@pytest.mark.parametrize("path", [COOL_TEST])
 def test_hic_genome_get_full_mat_pattern(path):
     """Test sub matrix to full matrix bin conversion"""
     hic_genome = ccm.HicGenome(path)
@@ -111,7 +110,7 @@ def test_hic_genome_get_full_mat_pattern(path):
     assert np.all(obs_coords.bin2 == dummy_patterns.bin2)
 
 
-@params(COOL_TEST)
+@pytest.mark.parametrize("path", [COOL_TEST])
 def test_hic_genome_get_sub_mat_pattern(path):
     """Test full matrix to sub matrix bin conversion"""
     hic_genome = ccm.HicGenome(path)
@@ -121,7 +120,7 @@ def test_hic_genome_get_sub_mat_pattern(path):
     assert np.all(obs_coords.bin2 == dummy_patterns.bin2)
 
 
-@params(COOL_TEST)
+@pytest.mark.parametrize("path", [COOL_TEST])
 def test_hic_genome_bins_to_coords(path):
     """Test conversion of bins to genomic coordinates"""
     hic_genome = ccm.HicGenome(path)
@@ -131,7 +130,7 @@ def test_hic_genome_bins_to_coords(path):
     assert np.all(exp_bins == obs_bins)
 
 
-@params(COOL_TEST)
+@pytest.mark.parametrize("path", [COOL_TEST])
 def test_hic_genome_coords_to_bins(path):
     """Test conversion of bins to genomic coordinates"""
     hic_genome = ccm.HicGenome(path)

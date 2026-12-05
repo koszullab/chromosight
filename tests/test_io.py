@@ -14,7 +14,7 @@ CHR_COLS = ["name", "length", "start_bin", "end_bin"]
 
 
 class TestIO:
-    def __init__(self):
+    def setup_method(self):
         """Setup function to generate a named tempfile"""
         # Create tmp temporary file for reading and writing
         tmp_out = tempfile.NamedTemporaryFile(delete=False)
@@ -33,11 +33,13 @@ class TestIO:
         res, n_bins = 5000, 100000
         chrom_names = ["c1", "c2", "c3"]
         bins_per_chrom = [n_bins // 3, n_bins // 3, n_bins // 3 + n_bins % 3]
+        # Each chromosome's bins start at 0, as cooler requires.
+        starts = np.concatenate([np.arange(n) * res for n in bins_per_chrom])
         bins = pd.DataFrame(
             {
                 "chrom": np.repeat(chrom_names, bins_per_chrom),
-                "start": range(0, res * (n_bins), res),
-                "end": range(res, res * (n_bins + 1), res),
+                "start": starts,
+                "end": starts + res,
             }
         )
         pixels = pd.DataFrame(

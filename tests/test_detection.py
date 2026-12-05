@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import unittest
-from nose2.tools import params
+import pytest
 import scipy.sparse as sp
 import scipy.stats as ss
 import scipy.signal as sig
@@ -100,7 +100,9 @@ class DummyMap:
             self.detectable_bins = (bins, bins)
 
 
-@params(*zip(gauss1_mats, gauss1_coords))
+@pytest.mark.parametrize(
+    ("matrix", "coords"), list(zip(gauss1_mats, gauss1_coords))
+)
 def test_validate_patterns(matrix, coords):
     """Test pattern validation"""
     contact_map = DummyMap(matrix)
@@ -133,7 +135,7 @@ def test_pileup_patterns():
     assert pearson > 0.5
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("matrix", gauss1_mats)
 def test_pattern_detector(matrix):
     """Test if pattern detector exits correctly"""
     contact_map = DummyMap(matrix, max_dist=100, detectable_bins=None)
@@ -150,7 +152,7 @@ def test_pattern_detector(matrix):
     cud.pattern_detector(contact_map, kernel_config, kernel_matrix)
 
 
-@params(*range(1, 10))
+@pytest.mark.parametrize("win_size", range(1, 10))
 def test_remove_neighbours(win_size):
     """Check if the correct number of patterns are removed and highest scores are kept"""
     patterns = pd.DataFrame(gauss1_coords, columns=["bin1", "bin2"])
@@ -175,7 +177,9 @@ def test_pick_speckles():
     assert obs_mat is None
 
 
-@params(*zip(gauss1_coords, gauss1_mats))
+@pytest.mark.parametrize(
+    ("patterns", "matrix"), list(zip(gauss1_coords, gauss1_mats))
+)
 def test_pick_idx(patterns, matrix):
     """Test that index is not shifted when using pick_foci"""
     thresh = matrix.data.mean()
@@ -190,7 +194,7 @@ def test_pick_nloci():
     assert len(obs_coords) == 2
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("matrix", gauss1_mats)
 def test_label_gauss(matrix):
     """Check if correct pixels are members and if no more than 1 focus was found."""
     n_labs, lab_mat = cud.label_foci(matrix)
@@ -238,7 +242,7 @@ def test_label_spec():
     assert num_filt2 == 2
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_xcorr2(signal):
     """Check if correlation matrix match signal and compare dense vs sparse results"""
     # Get max coordinates of 2D normal in signal
@@ -270,7 +274,7 @@ def test_xcorr2(signal):
     assert np.allclose(corr_mat_dense, corr_mat_scipy)
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_xcorr2_constant(signal):
     """Check if xcorr2 case for constant kernels yields correct results"""
     k1 = np.ones((11, 11))
@@ -291,7 +295,7 @@ def test_xcorr2_constant(signal):
     )
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_xcorr2_rectangle(signal):
     """Check if xcorr2 yields correct results with rectangle kernels"""
     rect_ker = gauss_kernel[:, 2:6]
@@ -311,7 +315,7 @@ def test_xcorr2_rectangle(signal):
     assert abs(square_c[0] - rect_c[0]) < 2
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_normxcorr2(signal):
     """Check if Pearson and cross-product correlations yield appropriate values"""
     corr, pval = cud.normxcorr2(
@@ -325,7 +329,7 @@ def test_normxcorr2(signal):
         assert np.max(corr.data) <= 1
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_normxcorr2_dense_sparse(signal):
     """Check if normxcorr2 yields identical values for dense and sparse versions"""
     corr_d, pval_d = cud.normxcorr2(
@@ -342,7 +346,7 @@ def test_normxcorr2_dense_sparse(signal):
     assert np.allclose(pval_s.toarray(), pval_d, rtol=10e-4)
 
 
-@params(ck.loops, ck.borders, ck.hairpins)
+@pytest.mark.parametrize("kernel_config", [ck.loops, ck.borders, ck.hairpins])
 def test_normxcorr2_kernels(kernel_config):
     """Test corrfoef2d on all built-in patterns"""
     # Loop over the different kernel matrices for the current pattern
@@ -372,7 +376,7 @@ def test_normxcorr2_kernels(kernel_config):
         assert 80 in obs_col
 
 
-@params(ck.loops, ck.borders, ck.hairpins)
+@pytest.mark.parametrize("cfg", [ck.loops, ck.borders, ck.hairpins])
 def test_missing_corr(cfg):
     """Test if chromosight's correlation scores are identical to
     scipy.stats' pearsonr values.
