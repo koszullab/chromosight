@@ -37,4 +37,14 @@ pip install chromosight
 
 </div>
 
+<p class="cx-kicker">Guides</p>
+
+<div class="cx-tiles" markdown>
+
+[<span class="cx-glyph">:lucide-scan-search:</span> <strong>Detecting patterns</strong> <span class="cx-tile-text">Loops, borders and the rest, on a contact map.</span>](guides/detection.md){ .cx-tile }
+[<span class="cx-glyph">:lucide-crosshair:</span> <strong>Quantifying</strong> <span class="cx-tile-text">Scores at the positions you give.</span>](guides/quantification.md){ .cx-tile }
+[<span class="cx-glyph">:lucide-grid-3x3:</span> <strong>Custom patterns</strong> <span class="cx-tile-text">A kernel of your own.</span>](guides/custom-patterns.md){ .cx-tile }
+
+</div>
+
 </div>

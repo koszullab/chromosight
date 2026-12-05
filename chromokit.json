@@ -1,6 +1,15 @@
 {
   "$comment": "Written by chromokit (https://github.com/js2264/chromokit). The files listed are the kit's: `npx github:js2264/chromokit sync` replaces them and `… check` refuses local edits. Put local changes in your own files instead: your stylesheet, your report template.",
   "version": "0.2.2",
+  "target": "zensical",
+  "files": {
+    "docs/javascripts/chromokit.js": "sha256:d1fe0e3601afc054addba72f41deef97764fa5d406316e110012390ca1081b20",
+    "docs/stylesheets/chromokit.css": "sha256:2dc871dea7a45ae6d126ed8cce23b1ce3ea8bcdcf31c1fe6c370ecaf9867eb23",
+    "overrides/main.html": "sha256:24ce2012e4c3bfcdbd643a57e81c11cc4e645c1597e2f36dda806e03248fcb82",
+    "overrides/partials/cx-page-footer.html": "sha256:c2c73dd0722deab073368444b46e82dd8b13774aa4c6c0ce7305f8c1fac92d1d",
+    "overrides/partials/header.html": "sha256:b0ab045a8d9d749ab9b9736b14947aed2783a27082d2121590217267287277ec",
+    "overrides/partials/search.html": "sha256:e75c9bae1df009516dccca6a83a1763e9962ca07971b33c1c4a36731e7c4d54a"
+  },
   "report": {
     "package": "chromosight",
     "dir": "src/chromosight/_report",

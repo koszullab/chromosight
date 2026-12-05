@@ -2,8 +2,8 @@
 site_name = "Chromosight"
 site_url = "https://koszullab.github.io/chromosight/"
 site_description = "Detect loops (and other patterns) in Hi-C contact maps."
-site_author = "Cyril Matthey-Doret"
-copyright = "&copy; Cyril Matthey-Doret"
+site_author = "Romain Koszul Laboratory"
+copyright = "&copy; Romain Koszul Laboratory"
 repo_url = "https://github.com/koszullab/chromosight"
 repo_name = "koszullab/chromosight"
 docs_dir = "docs"
@@ -12,6 +12,18 @@ site_dir = "site"
 # (docs/stylesheets/site.css), which wins.
 extra_css = ["stylesheets/chromokit.css", "stylesheets/site.css"]
 extra_javascript = ["javascripts/chromokit.js"]
+# Not pages: the logos and the notebooks' data stay in docs/, where the README
+# and the notebooks find them, but out of the site (the GIFs alone are 24 MB).
+# Worked examples links to the notebooks on GitHub, which shows them.
+exclude_docs = """
+logo/
+notebooks/
+"""
+# The old tutorial's page, kept so that links to it keep working: it points to
+# the guides that replace it.
+not_in_nav = """
+TUTORIAL.md
+"""
 
 # In this order (CONVENTIONS.md § 8): Home; Getting started; Guides, one per
 # task; Reference; the project.
@@ -23,14 +35,27 @@ nav = [
     { "Quickstart" = "quickstart.md" },
     { "Concepts" = "concepts.md" }
   ]},
+  { "Guides" = [
+    { "Detecting patterns" = "guides/detection.md" },
+    { "Quantifying patterns at given positions" = "guides/quantification.md" },
+    { "Generating custom patterns" = "guides/custom-patterns.md" },
+    { "Worked examples" = "guides/examples.md" }
+  ]},
   { "Reference" = [
     { "Command line" = "cli.md" },
     { "File formats" = "formats.md" },
-    { "Python API" = "api/chromosight.md" }
+    { "Python API" = [
+      { "Overview" = "api/chromosight.md" },
+      { "chromosight.kernels" = "api/kernels.md" },
+      { "chromosight.utils" = "api/utils.md" },
+      { "chromosight.report" = "api/report.md" },
+      { "chromosight.cli" = "api/cli.md" }
+    ]}
   ]},
   { "The project" = [
     { "Contributing" = "contributing.md" },
     { "Citing Chromosight" = "citation.md" },
+    { "Upgrading" = "upgrading.md" },
     { "Changelog" = "changelog.md" }
   ]}
 ]
