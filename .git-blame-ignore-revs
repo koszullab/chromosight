@@ -1,0 +1,5 @@
+# Commits that only reformat, which `git blame` skips
+# (git config blame.ignoreRevsFile .git-blame-ignore-revs).
+
+# style: format with ruff, at the repository's 79 characters
+b9c322236e703827fb75d7bb8e00bf30cf18a78d

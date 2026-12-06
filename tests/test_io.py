@@ -1,12 +1,13 @@
 # Test suite for chromosight.utils.io
-import os
 import json
+import os
 import tempfile
+
+import cooler
 import numpy as np
 import pandas as pd
 from jsonschema import ValidationError
-import scipy.sparse as sp
-import cooler
+
 import chromosight.utils.io as cio
 
 BIN_COLS = ["chrom", "start", "end"]
@@ -14,7 +15,7 @@ CHR_COLS = ["name", "length", "start_bin", "end_bin"]
 
 
 class TestIO:
-    def __init__(self):
+    def setup_method(self):
         """Setup function to generate a named tempfile"""
         # Create tmp temporary file for reading and writing
         tmp_out = tempfile.NamedTemporaryFile(delete=False)
@@ -33,11 +34,13 @@ class TestIO:
         res, n_bins = 5000, 100000
         chrom_names = ["c1", "c2", "c3"]
         bins_per_chrom = [n_bins // 3, n_bins // 3, n_bins // 3 + n_bins % 3]
+        # Each chromosome's bins start at 0, as cooler requires.
+        starts = np.concatenate([np.arange(n) * res for n in bins_per_chrom])
         bins = pd.DataFrame(
             {
                 "chrom": np.repeat(chrom_names, bins_per_chrom),
-                "start": range(0, res * (n_bins), res),
-                "end": range(res, res * (n_bins + 1), res),
+                "start": starts,
+                "end": starts + res,
             }
         )
         pixels = pd.DataFrame(
@@ -91,7 +94,7 @@ class TestIO:
         # Load kernel configs and check if values are correct
         obs_config_raw = cio.load_kernel_config(self.tmp_path, custom=True)
         obs_kernel_raw = obs_config_raw["kernels"][0]
-        for param in exp_config.keys():
+        for param in exp_config:
             if param != "kernels":
                 assert exp_config[param] == obs_config_raw[param]
         # check if matrix is preserved
@@ -162,7 +165,7 @@ class TestIO:
         tmp_wins = np.random.random((100, 9, 9))
         # Check whether legit windows can be saved and loaded in both formats
         cio.save_windows(tmp_wins, self.tmp_path, fmt="json")
-        with open(self.tmp_path + ".json", "r") as jwin:
+        with open(self.tmp_path + ".json") as jwin:
             w = json.load(jwin)
             # Loaded as a dict, check number of keys
             assert len(w.keys()) == 100
@@ -181,7 +184,7 @@ class TestIO:
         try:
             cio.save_windows(tmp_wins, self.tmp_path, fmt="wrong")
             assert False
-        except (ValueError):
+        except ValueError:
             assert True
 
     def test_check_prefix_dir(self):
@@ -197,4 +200,17 @@ class TestIO:
             assert True
 
 
-
+def test_load_bed2d_swaps_reversed_pairs(tmp_path):
+    """A pair within a chromosome is read with its left end first."""
+    path = tmp_path / "pairs.bed2d"
+    path.write_text(
+        "chr1\t500\t600\tchr1\t100\t200\n"
+        "chr1\t100\t200\tchr1\t500\t600\n"
+        "chr2\t500\t600\tchr1\t100\t200\n"
+    )
+    bed2d = cio.load_bed2d(str(path))
+    # The third pair, between two chromosomes, keeps its order.
+    assert bed2d.start1.tolist() == [100, 100, 500]
+    assert bed2d.end1.tolist() == [200, 200, 600]
+    assert bed2d.start2.tolist() == [500, 500, 100]
+    assert bed2d.end2.tolist() == [600, 600, 200]

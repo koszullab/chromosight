@@ -1,17 +1,14 @@
 import numpy as np
 import pandas as pd
-import unittest
-from nose2.tools import params
+import pytest
+import scipy.signal as sig
 import scipy.sparse as sp
 import scipy.stats as ss
-import scipy.signal as sig
-import chromosight
-import chromosight.utils
+from scipy.stats import multivariate_normal, pearsonr
+
+import chromosight.kernels as ck
 import chromosight.utils.detection as cud
 import chromosight.utils.preprocessing as cup
-import chromosight.utils.io as cio
-import chromosight.kernels as ck
-from scipy.stats import multivariate_normal, pearsonr
 
 
 ### GENERATING SYNTHETIC DATA
@@ -100,7 +97,9 @@ class DummyMap:
             self.detectable_bins = (bins, bins)
 
 
-@params(*zip(gauss1_mats, gauss1_coords))
+@pytest.mark.parametrize(
+    ("matrix", "coords"), list(zip(gauss1_mats, gauss1_coords))
+)
 def test_validate_patterns(matrix, coords):
     """Test pattern validation"""
     contact_map = DummyMap(matrix)
@@ -118,6 +117,29 @@ def test_validate_patterns(matrix, coords):
     )
 
 
+def test_validate_patterns_scores():
+    """A pattern that passes the filters gets its correlation as its score."""
+    matrix = gauss1_mats[0]
+    conv_mat, _ = cud.normxcorr2(
+        matrix, gauss_kernel, max_dist=None, sym_upper=False
+    )
+    peak = gauss1_coords[0]
+    # The second pattern's window falls off the corner of the map.
+    coords = np.array([peak, (0, 0)])
+    inputs = (matrix, conv_mat, DummyMap(matrix).detectable_bins)
+    tols = {"zero_tol": 10.0, "missing_tol": 50.0}
+    kept, windows = cud.validate_patterns(
+        coords, *inputs, gauss_kernel, **tols
+    )
+    assert kept.score.tolist() == [conv_mat[peak]]
+    assert windows.shape[0] == 1
+    flagged, _ = cud.validate_patterns(
+        coords, *inputs, gauss_kernel, drop=False, **tols
+    )
+    assert flagged.score.iloc[0] == conv_mat[peak]
+    assert np.isnan(flagged.score.iloc[1])
+
+
 def test_pileup_patterns():
     pileup = cud.pileup_patterns(gauss1_windows)
     assert pileup.shape == gauss1_windows.shape[1:]
@@ -133,7 +155,7 @@ def test_pileup_patterns():
     assert pearson > 0.5
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("matrix", gauss1_mats)
 def test_pattern_detector(matrix):
     """Test if pattern detector exits correctly"""
     contact_map = DummyMap(matrix, max_dist=100, detectable_bins=None)
@@ -150,7 +172,7 @@ def test_pattern_detector(matrix):
     cud.pattern_detector(contact_map, kernel_config, kernel_matrix)
 
 
-@params(*range(1, 10))
+@pytest.mark.parametrize("win_size", range(1, 10))
 def test_remove_neighbours(win_size):
     """Check if the correct number of patterns are removed and highest scores are kept"""
     patterns = pd.DataFrame(gauss1_coords, columns=["bin1", "bin2"])
@@ -175,7 +197,9 @@ def test_pick_speckles():
     assert obs_mat is None
 
 
-@params(*zip(gauss1_coords, gauss1_mats))
+@pytest.mark.parametrize(
+    ("patterns", "matrix"), list(zip(gauss1_coords, gauss1_mats))
+)
 def test_pick_idx(patterns, matrix):
     """Test that index is not shifted when using pick_foci"""
     thresh = matrix.data.mean()
@@ -190,7 +214,7 @@ def test_pick_nloci():
     assert len(obs_coords) == 2
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("matrix", gauss1_mats)
 def test_label_gauss(matrix):
     """Check if correct pixels are members and if no more than 1 focus was found."""
     n_labs, lab_mat = cud.label_foci(matrix)
@@ -238,7 +262,7 @@ def test_label_spec():
     assert num_filt2 == 2
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_xcorr2(signal):
     """Check if correlation matrix match signal and compare dense vs sparse results"""
     # Get max coordinates of 2D normal in signal
@@ -270,7 +294,7 @@ def test_xcorr2(signal):
     assert np.allclose(corr_mat_dense, corr_mat_scipy)
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_xcorr2_constant(signal):
     """Check if xcorr2 case for constant kernels yields correct results"""
     k1 = np.ones((11, 11))
@@ -290,15 +314,16 @@ def test_xcorr2_constant(signal):
         atol=1e-4,
     )
 
-@params(*gauss1_mats)
+
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_xcorr2_rectangle(signal):
     """Check if xcorr2 yields correct results with rectangle kernels"""
     rect_ker = gauss_kernel[:, 2:6]
-    conv_rect= cud.xcorr2(
+    conv_rect = cud.xcorr2(
         signal,
         rect_ker,
     ).toarray()
-    conv_square  = cud.xcorr2(
+    conv_square = cud.xcorr2(
         signal,
         gauss_kernel,
     ).toarray()
@@ -306,21 +331,25 @@ def test_xcorr2_rectangle(signal):
     square_r, square_c = np.where(conv_square == conv_square.max())
     # Hit from truncated kernel must be no further than 1 pixel from
     # hit from square kernel
-    assert  abs(square_r[0] - rect_r[0]) < 2
-    assert  abs(square_c[0] - rect_c[0]) < 2
+    assert abs(square_r[0] - rect_r[0]) < 2
+    assert abs(square_c[0] - rect_c[0]) < 2
 
-@params(*gauss1_mats)
+
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_normxcorr2(signal):
     """Check if Pearson and cross-product correlations yield appropriate values"""
     corr, pval = cud.normxcorr2(
-        signal, gauss_kernel, max_dist=None, sym_upper=False,
+        signal,
+        gauss_kernel,
+        max_dist=None,
+        sym_upper=False,
     )
     if len(corr.data):
         assert np.min(corr.data) >= -1
         assert np.max(corr.data) <= 1
 
 
-@params(*gauss1_mats)
+@pytest.mark.parametrize("signal", gauss1_mats)
 def test_normxcorr2_dense_sparse(signal):
     """Check if normxcorr2 yields identical values for dense and sparse versions"""
     corr_d, pval_d = cud.normxcorr2(
@@ -337,7 +366,7 @@ def test_normxcorr2_dense_sparse(signal):
     assert np.allclose(pval_s.toarray(), pval_d, rtol=10e-4)
 
 
-@params(ck.loops, ck.borders, ck.hairpins)
+@pytest.mark.parametrize("kernel_config", [ck.loops, ck.borders, ck.hairpins])
 def test_normxcorr2_kernels(kernel_config):
     """Test corrfoef2d on all built-in patterns"""
     # Loop over the different kernel matrices for the current pattern
@@ -352,7 +381,10 @@ def test_normxcorr2_kernels(kernel_config):
         pattern_signal = sp.csr_matrix(np.triu(pattern_signal))
         # Compute correlation between fake matrix and kernel
         corr, _ = cud.normxcorr2(
-            pattern_signal, kernel, max_dist=None, sym_upper=False,
+            pattern_signal,
+            kernel,
+            max_dist=None,
+            sym_upper=False,
         )
 
         # Check if the max correlation is where we inserted the pattern
@@ -363,14 +395,15 @@ def test_normxcorr2_kernels(kernel_config):
         assert 60 in obs_row
         assert 80 in obs_col
 
-@params(ck.loops, ck.borders, ck.hairpins)
+
+@pytest.mark.parametrize("cfg", [ck.loops, ck.borders, ck.hairpins])
 def test_missing_corr(cfg):
     """Test if chromosight's correlation scores are identical to
     scipy.stats' pearsonr values.
     """
     # We'll correlate the kernel with a zoomed (centered) version
     # of itself
-    kernel = np.array(cfg['kernels'][0])
+    kernel = np.array(cfg["kernels"][0])
     mat = sp.csr_matrix(cup.resize_kernel(kernel, factor=10))
     # Mask rows in the matrix to simulate missing bins
     mask = sp.csr_matrix(mat.shape, dtype=bool)
@@ -384,16 +417,12 @@ def test_missing_corr(cfg):
     mat = sp.triu(mat).tocsr()
     # Convolute kernel on the fake map
     corr_mat = cud.normxcorr2(
-        mat,
-        kernel,
-        missing_mask=mask,
-        sym_upper=True,
-        full=True
+        mat, kernel, missing_mask=mask, sym_upper=True, full=True
     )[0]
-    # Retrieve the center pixel: the correlation between the 
+    # Retrieve the center pixel: the correlation between the
     # kernel and the center of the zoomed kernel.
     obs = corr_mat[center_m, center_n]
-    # Compute Pearson correlation between the center of the 
+    # Compute Pearson correlation between the center of the
     # zoomed kernel and the kernel, after removing missing values
     left, right = center_m - kh + 1, center_m + kh
     high, low = center_n - kw + 1, center_n + kh
@@ -401,7 +430,7 @@ def test_missing_corr(cfg):
     flat_mask = mask.toarray()[high:low, left:right].flat == 1
     exp = pearsonr(
         mat[high:low, left:right].toarray().flat[~flat_mask],
-        kernel.flat[~flat_mask]
+        kernel.flat[~flat_mask],
     )[0]
     assert np.isclose(obs, exp, rtol=0.1)
 

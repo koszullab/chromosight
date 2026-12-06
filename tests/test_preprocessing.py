@@ -1,11 +1,11 @@
-import numpy as np
 import unittest
-from nose2.tools import params
+
+import numpy as np
+import pytest
 import scipy.sparse as sp
-import chromosight
-import chromosight.utils
-import chromosight.utils.preprocessing as preproc
+
 import chromosight.utils.io as cio
+import chromosight.utils.preprocessing as preproc
 
 mat, chroms, bins, res = cio.load_cool("data_test/example.cool")
 mat = mat.tocsr()
@@ -96,14 +96,17 @@ class TestPreprocessing(unittest.TestCase):
         )
         assert np.all(obs_mask_sym_upper_maxdist == exp_mask_sym_upper_maxdist)
 
-    @params(100000000, 10e10)
-    def test_subsample_contacts_exceed(self, n_contacts):
+    def test_subsample_contacts_exceed(self):
         """Oversampling should result in value errors"""
-        with self.assertRaises(ValueError):
-            preproc.subsample_contacts(mat, n_contacts)
+        for n_contacts in (100000000, 10e10):
+            with (
+                self.subTest(n_contacts=n_contacts),
+                self.assertRaises(ValueError),
+            ):
+                preproc.subsample_contacts(mat, n_contacts)
 
 
-@params(*intra_mats)
+@pytest.mark.parametrize("matrix", intra_mats)
 def test_diag_trim(matrix):
     """Check if trimming diagonals preserves shape and sets diagonals to zero."""
     for d in range(matrix.shape[0]):
@@ -213,7 +216,7 @@ def test_distance_law():
     assert dist_law.shape == (3,)
 
 
-@params(*intra_mats)
+@pytest.mark.parametrize("matrix", intra_mats)
 def test_detrend(matrix):
     """Basic test: Check if detrended matrix pixels have lower standard deviation"""
     detrended = preproc.detrend(matrix)
@@ -221,7 +224,7 @@ def test_detrend(matrix):
         assert matrix.diagonal(d).std() > detrended.diagonal(d).std()
 
 
-@params(*intra_mats)
+@pytest.mark.parametrize("matrix", intra_mats)
 def test_ztransform(matrix):
     """Check if z-transformation yields mean 0 and std 1"""
     ztr = preproc.ztransform(matrix)
@@ -229,7 +232,7 @@ def test_ztransform(matrix):
     assert np.isclose(np.std(ztr.data), 1, rtol=0.1)
 
 
-@params(*intra_mats)
+@pytest.mark.parametrize("mat", intra_mats)
 def test_sum_mat_bins(mat):
     """Check if bin sum on upper triangle matrix yields expected results."""
     sym_mat = mat + mat.T
@@ -239,7 +242,7 @@ def test_sum_mat_bins(mat):
     assert np.all(np.isclose(exp_sum, summed, rtol=0.1))
 
 
-@params(0, 0.1, 0.5, 0.8, 1)
+@pytest.mark.parametrize("prop", [0, 0.1, 0.5, 0.8, 1])
 def test_subsample_contacts_prop(prop):
     """Test sampling proportions of contacts"""
     sampled = preproc.subsample_contacts(
@@ -248,9 +251,8 @@ def test_subsample_contacts_prop(prop):
     assert np.isclose(sampled.data.sum(), mat.data.sum() * prop, rtol=0.1)
 
 
-@params(2, 100, 10000)
+@pytest.mark.parametrize("n_contacts", [2, 100, 10000])
 def test_subsample_contacts_count(n_contacts):
     """Test sampling raw contact counts"""
     sampled = preproc.subsample_contacts(mat.tocoo(), n_contacts)
     assert np.isclose(sampled.data.sum(), n_contacts, rtol=0.1)
-

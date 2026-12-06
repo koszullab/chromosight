@@ -1,0 +1,124 @@
+# Changes here are overwritten by `uvx copier update`: answer again there.
+_commit: v0.2.2
+_src_path: gh:js2264/chromokit
+authors:
+-   name: Cyril Matthey-Doret
+    orcid: 0000-0002-1126-1535
+-   name: Lyam Baudry
+    orcid: 0000-0002-9283-674X
+-   name: Axel Breuer
+-   name: Rémi Montagne
+-   name: Nadège Guiglielmoni
+    orcid: 0000-0002-6185-1592
+-   name: Vittore Scolari
+    orcid: 0000-0003-3490-0579
+-   name: Etienne Jean
+-   name: Arnaud Campeas
+-   name: Philippe Henri Chanut
+-   name: Edgar Oriol
+    orcid: 0000-0002-9758-3112
+-   name: Adrien Méot
+-   name: Laurent Politis
+-   name: Antoine Vigouroux
+-   name: Pierrick Moreau
+    orcid: 0000-0003-3380-6214
+-   name: Romain Koszul
+    orcid: 0000-0002-3086-1173
+-   email: axel.cournac@pasteur.fr
+    name: Axel Cournac
+    orcid: 0000-0003-3523-2453
+bioconda: true
+cli: click
+command: chromosight
+compiled_dependencies: false
+default_branch: master
+description: Detect loops (and other patterns) in Hi-C contact maps.
+distribution: chromosight
+docs_url: https://koszullab.github.io/chromosight/
+docstring_style: numpy
+doi: ''
+entry_point: chromosight.cli.chromosight:cli
+formats_page: formats.md
+gpu: false
+image: false
+install_run: 'cli chromosight detect --threads 2 data_test/example.cool "$RUNNER_TEMP/example"
+
+    ls "$RUNNER_TEMP"/example.tsv "$RUNNER_TEMP"/example.json "$RUNNER_TEMP"/example.pdf
+
+    cli chromosight quantify data_test/example.bed2 data_test/example.cool "$RUNNER_TEMP/quantified"
+
+    cli chromosight report "$RUNNER_TEMP/example"
+
+    ls "$RUNNER_TEMP"/example.report.html
+
+    '
+install_source_builds: {}
+keywords:
+- hi-c
+- chromatin-loops
+- pattern-detection
+- computer-vision
+- genomics
+license: MIT
+line_length: 79
+maintainers:
+-   email: axel.cournac@pasteur.fr
+    name: Axel Cournac
+-   name: Cyril Matthey-Doret
+-   name: Nadège Guiglielmoni
+next_python_apt: libhdf5-dev pkg-config
+owner: koszullab
+package: chromosight
+paper:
+    authors:
+    -   family: Matthey-Doret
+        given: Cyril
+    -   family: Baudry
+        given: Lyam
+    -   family: Breuer
+        given: Axel
+    -   family: Montagne
+        given: Rémi
+    -   family: Guiglielmoni
+        given: Nadège
+    -   family: Scolari
+        given: Vittore
+    -   family: Jean
+        given: Etienne
+    -   family: Campeas
+        given: Arnaud
+    -   family: Chanut
+        given: Philippe Henri
+    -   family: Oriol
+        given: Edgar
+    -   family: Méot
+        given: Adrien
+    -   family: Politis
+        given: Laurent
+    -   family: Vigouroux
+        given: Antoine
+    -   family: Moreau
+        given: Pierrick
+    -   family: Koszul
+        given: Romain
+    -   family: Cournac
+        given: Axel
+    doi: 10.1038/s41467-020-19562-7
+    journal: Nature Communications
+    title: Computer vision for pattern detection in chromosome contact maps
+    year: 2020
+project_name: Chromosight
+pypi_only: true
+python_dev: '3.14'
+python_max: '3.14'
+released: '2022-10-05'
+repository: chromosight
+ruff_version: 0.17.4
+sdist_test_data: true
+src_layout: true
+status: 4 - Beta
+test_apt: ''
+test_data: data_test
+ty_required: false
+version: 1.6.3
+version_module: ''

@@ -1,0 +1,106 @@
+{#- chromosight's report of a run of detect or quantify, on chromokit's report
+    kit: the kit's base gives the header, the overview's card (the MultiQC
+    column), the Run section (report.run), the Files section and the footer;
+    this page adds the overview's pileup and kernel, and a section per
+    subject. Its numbers are those of report.txt (chromosight.report). -#}
+{% extends "_report/base.html.j2" %}
+{% import "_report/macros.html.j2" as kit %}
+{% set r = report.run %}
+{% set k = report.kernel %}
+{% set p = report.patterns %}
+{% set s = report.scores %}
+{% set d = report.distances %}
+{% set nav = [("patterns", "Patterns"), ("scores", "Scores"), ("distances", "Distances"), ("kernel", "Kernel")] %}
+
+{% macro bp(value) -%}
+{%- if value is none -%}NA{%- else -%}{{ kit.number(value) }} bp{%- endif -%}
+{%- endmacro %}
+
+{% block overview %}
+{{ super() }}
+<div class="cx-report__cards">
+  {{ kit.stat("Median score", kit.number(s.score_median, 3), "correlation of a pattern with the kernel") }}
+  {{ kit.stat("Within a chromosome", kit.number(p.intra_patterns), "patterns, and " ~ kit.number(p.inter_patterns) ~ " between two") }}
+  {{ kit.stat("Median distance", bp(d.distance_median_bp), "between the two loci of a pattern") }}
+</div>
+<div class="cx-report__grid">
+  {% if "plot-pileup" in figures %}
+  {{ kit.plot("plot-pileup", "Pileup: the mean of the " ~ kit.number(p.patterns) ~ " windows") }}
+  {% else %}
+  <p class="cx-report__note">No pileup: the run left no windows beside its table (<code>PREFIX.json</code> or <code>PREFIX.npy</code>), or not one per pattern.</p>
+  {% endif %}
+  {{ kit.plot("plot-kernel", "The kernel of the configuration (" ~ r.pattern ~ ")") }}
+</div>
+{% endblock %}
+
+{% block sections %}
+<section id="patterns" class="cx-report__section">
+  <h2>Patterns</h2>
+  <p class="cx-report__lead">The rows of the run's table: {% if r.command == "detect" %}the patterns that <code>chromosight detect</code> found{% else %}the positions that <code>chromosight quantify</code> was given, scored when their window could be{% endif %}.</p>
+  {{ kit.facts([
+    ("Patterns", kit.number(p.patterns)),
+    ("With a score", kit.number(p.scored)),
+    ("Within a chromosome", kit.number(p.intra_patterns)),
+    ("Between two chromosomes", kit.number(p.inter_patterns)),
+    ("Chromosomes", kit.number(p.chromosomes)),
+  ]) }}
+  <h3>Each chromosome</h3>
+  <p class="cx-report__note">Its patterns between two of its loci, with their median score and distance, and its patterns with another chromosome. Click a column to sort it.</p>
+  {{ kit.table("table-chromosomes", tables.chromosomes, columns.chromosomes, labels={
+    "chrom": "Chromosome", "patterns": "Patterns", "inter_patterns": "With another chromosome",
+    "score_median": "Median score", "distance_median_bp": "Median distance (bp)"},
+    file=sample ~ "_chromosomes.csv", placeholder="Filter the chromosomes") }}
+</section>
+
+<section id="scores" class="cx-report__section">
+  <h2>Scores</h2>
+  <p class="cx-report__lead">A pattern's score is the Pearson correlation of the kernel with the window of the matrix around the pattern: from -1 to 1, higher for a window that looks more like the kernel.</p>
+  {{ kit.facts([
+    ("Lowest", kit.number(s.score_min, 4)),
+    ("Median", kit.number(s.score_median, 4)),
+    ("Mean", kit.number(s.score_mean, 4)),
+    ("Highest", kit.number(s.score_max, 4)),
+  ]) }}
+  {% if "plot-scores" in figures %}
+  {{ kit.plot("plot-scores", "Their distribution") }}
+  {% else %}
+  <p class="cx-report__note">No pattern of the table has a score.</p>
+  {% endif %}
+</section>
+
+<section id="distances" class="cx-report__section">
+  <h2>Distances</h2>
+  <p class="cx-report__lead">The distance between the two loci of a pattern within a chromosome, from the start of one to the start of the other: 0 for a pattern on the diagonal of the matrix.</p>
+  {{ kit.facts([
+    ("Shortest", bp(d.distance_min_bp)),
+    ("Median", bp(d.distance_median_bp)),
+    ("Longest", bp(d.distance_max_bp)),
+  ]) }}
+  {% if "plot-distances" in figures %}
+  {{ kit.plot("plot-distances", "Their distribution") }}
+  {% else %}
+  <p class="cx-report__note">No pattern of the table has its two loci apart on a chromosome.</p>
+  {% endif %}
+</section>
+
+<section id="kernel" class="cx-report__section">
+  <h2>Kernel</h2>
+  <p class="cx-report__lead">The configuration of the pattern {{ r.pattern }}: {% if r.kernel_config %}the file <code>{{ r.kernel_config }}</code>{% else %}chromosight's preset, which <code>chromosight list-kernels --name {{ r.pattern }} --long</code> prints{% endif %}. The run's table does not record its options: an option it was given, such as <code>--pearson</code> or <code>--min-dist</code>, replaced the value below.</p>
+  {{ kit.facts([
+    ("Kernels", kit.number(k.kernels)),
+    ("Kernel width", kit.number(k.kernel_bins) ~ " bins"),
+    ("Resolution", bp(k.resolution_bp)),
+    ("Distance from the diagonal", bp(k.min_dist_bp) ~ " to " ~ bp(k.max_dist_bp)),
+    ("Minimum separation", bp(k.min_separation_bp)),
+    ("Iterations", kit.number(k.max_iterations)),
+    ("Empty pixels in a window", "at most " ~ kit.number(k.max_perc_zero_pct, 2) ~ "%"),
+    ("Undetectable pixels in a window", "at most " ~ kit.number(k.max_perc_undetected_pct, 2) ~ "%"),
+    ("Pearson threshold", k.pearson | value("pearson")),
+  ]) }}
+</section>
+{% endblock %}
+
+{% block run %}
+<p class="cx-report__lead">What the run was, as its outputs tell it: the command, from its table's columns; the pattern and its configuration, as this report was told them; the format and the width of its windows.</p>
+{{ kit.keys(report.run) }}
+{% endblock %}

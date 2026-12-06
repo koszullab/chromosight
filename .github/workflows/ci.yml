@@ -1,0 +1,244 @@
+name: CI
+
+# CONVENTIONS.md § 6: lint, test on every supported Python, the dependency
+# bounds, and the wheel installed as a user installs it. On pushes to master, every pull request, by hand and every
+# week. release.yml does not run it again on a tag (CONVENTIONS.md § 14).
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly: the bounds job is the early warning for upstream releases that
+    # land between two lock updates (CONVENTIONS.md § 7).
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+# A newer push cancels the run it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: uv.lock is up to date
+        run: uv lock --check
+
+      - name: ruff
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+
+      - name: ty
+        # Advisory until the repository's existing diagnostics are fixed (CONVENTIONS.md § 5).
+        continue-on-error: true
+        run: uv run --locked ty check src
+
+      # zizmor's online audits (impostor commits, known-vulnerable actions)
+      # read the actions' repositories with the job's token.
+      - name: The workflows (actionlint, zizmor)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint
+          uvx zizmor==1.33.1 .github/workflows
+
+  test:
+    name: Test, Python ${{ matrix.python-version }}, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    # GitHub cancels a job that waits 15 minutes for a runner, as macOS ones
+    # sometimes do: retry-jobs-without-runner.yml re-runs them, and skips them
+    # here on its second re-run, so that CI does not fail for want of a runner.
+    # Re-runs started by hand always run.
+    if: github.triggering_actor != 'github-actions[bot]' || fromJSON(github.run_attempt) < 3
+    # The next Python is allowed to fail.
+    continue-on-error: ${{ matrix.experimental == true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: macos-latest
+            python-version: "3.14"
+          # The next Python, built from source where it has no wheel yet.
+          - os: ubuntu-latest
+            python-version: "3.15"
+            experimental: true
+            apt: libhdf5-dev pkg-config
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: What the next Python builds with
+        if: matrix.apt
+        env:
+          APT: ${{ matrix.apt }}
+        run: |
+          sudo apt-get update
+          # shellcheck disable=SC2086 # a list of packages
+          sudo apt-get install -y --no-install-recommends $APT
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: The locked environment
+        run: uv sync --locked
+
+      - name: The command runs
+        run: uv run --locked chromosight --version
+
+      - name: The tests, with coverage
+        run: uv run --locked pytest
+
+      # chromosight's own: two runs' reports through MultiQC, which must merge
+      # them into one General Statistics table (CONVENTIONS.md § 12).
+      - name: The report, through MultiQC
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
+        run: |
+          runs="$RUNNER_TEMP/runs"
+          mkdir -p "$runs"
+          # detect stores the map's weights in it when it has none: a copy.
+          cp data_test/example.cool "$runs/"
+          uv run --locked chromosight detect "$runs/example.cool" "$runs/example_loops"
+          uv run --locked chromosight detect --pattern borders "$runs/example.cool" "$runs/example_borders"
+          uv run --locked chromosight report "$runs/example_loops"
+          uv run --locked chromosight report --pattern borders "$runs/example_borders"
+          uvx --from multiqc==1.35 multiqc "$runs" --outdir "$RUNNER_TEMP/multiqc" --no-ansi --quiet
+          stats="$RUNNER_TEMP/multiqc/multiqc_data/multiqc_general_stats.txt"
+          cat "$stats"
+          head -1 "$stats" | tr '\t' '\n' | grep -qx 'custom_content_chromosight-patterns' ||
+            { echo "::error::MultiQC's General Statistics have no chromosight column"; exit 1; }
+          for sample in example_loops example_borders; do
+            awk -F '\t' -v sample="$sample" '$1 == sample { found = 1 } END { exit !found }' "$stats" ||
+              { echo "::error::MultiQC has no row for $sample"; exit 1; }
+          done
+
+      # One leg only: the newest Python, on Linux.
+      - name: Coverage to Codecov
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: coverage.xml
+          fail_ci_if_error: false
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  # `test` installs from uv.lock, so it never sees a dependency release newer
+  # than the lock, nor one older than it. This job re-resolves the project at
+  # each end of its declared ranges and runs the suite there: a floor that no
+  # longer works fails it, and so does an upstream release.
+  bounds:
+    name: ${{ matrix.bound }} dependencies, Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - bound: lowest
+            resolution: lowest-direct
+            python-version: "3.10"
+          - bound: highest
+            resolution: highest
+            python-version: "3.14"
+    env:
+      # Every uv command must see the same mode: `uv sync` re-locks when the
+      # lockfile's resolution mode differs from the requested one, so setting
+      # it on `uv lock` alone is silently undone by the next step.
+      UV_RESOLUTION: ${{ matrix.resolution }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Re-resolve at the ${{ matrix.bound }} bound, ignoring uv.lock
+        run: uv lock --upgrade
+
+      - name: The environment
+        run: uv sync
+
+      - name: What it installed
+        run: uv pip list
+
+      - name: The tests
+        run: uv run pytest -q --no-cov
+
+  # The wheel installed as a user installs it: pip, a fresh environment, wheels
+  # only, and no program on PATH: chromosight needs nothing outside PyPI.
+  install:
+    name: Install, ${{ matrix.os }}, Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    # See the test job: a macOS cell that gets no runner twice is skipped.
+    if: github.triggering_actor != 'github-actions[bot]' || fromJSON(github.run_attempt) < 3
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
+        python-version: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # The package's own wheel first, so that --only-binary applies to its
+      # dependencies only.
+      - name: The wheel
+        run: python -m pip wheel --no-deps --wheel-dir dist .
+
+      # Fails if a dependency has no wheel in any version the package allows.
+      - name: Installed from wheels, in a fresh environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --only-binary :all: dist/*.whl
+
+      - name: Every command answers --help, and chromosight --version, with nothing on PATH
+        run: |
+          venv="$RUNNER_TEMP/venv"
+          # Nothing on PATH: as `uv tool install`, or an environment that is not activated, leaves it.
+          run() { env -i HOME="$HOME" PATH=/nonexistent "$@"; }
+          "$venv/bin/python" - > "$RUNNER_TEMP/scripts.txt" <<'PYTHON'
+          from importlib.metadata import distribution
+          for entry in distribution("chromosight").entry_points:
+              if entry.group == "console_scripts":
+                  print(entry.name)
+          PYTHON
+          while read -r script; do
+            echo "$script --help"
+            run "$venv/bin/$script" --help > /dev/null
+          done < "$RUNNER_TEMP/scripts.txt"
+          run "$venv/bin/chromosight" --version
+
+      - name: A short real run
+        run: |
+          # cli COMMAND ARGS: a command of the installed wheel, with nothing on PATH.
+          cli() { env -i HOME="$HOME" PATH=/nonexistent "$RUNNER_TEMP/venv/bin/$1" "${@:2}"; }
+          cli chromosight detect --threads 2 data_test/example.cool "$RUNNER_TEMP/example"
+          ls "$RUNNER_TEMP"/example.tsv "$RUNNER_TEMP"/example.json "$RUNNER_TEMP"/example.pdf
+          cli chromosight quantify data_test/example.bed2 data_test/example.cool "$RUNNER_TEMP/quantified"
+          cli chromosight report "$RUNNER_TEMP/example"
+          ls "$RUNNER_TEMP"/example.report.html
