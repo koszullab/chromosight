@@ -288,14 +288,14 @@ def cmd_quantify(args):
             sub_pat_idx = sub_pos[i][0]
 
             # For each coordinate, keep the highest coefficient
-            # among all kernels.
+            # among all kernels. sub_pat_idx holds labels of bed2d's
+            # RangeIndex, so they are positions in windows too. One .loc
+            # assignment per column: a chained one (out["score"][idx] = ...)
+            # is lost under pandas 3's copy-on-write.
             try:
-                bed2d_out[kernel_id]["score"][sub_pat_idx] = r[
-                    "coords"
-                ].score.values
-                bed2d_out[kernel_id]["pvalue"][sub_pat_idx] = r[
-                    "coords"
-                ].pvalue.values
+                out = bed2d_out[kernel_id]
+                out.loc[sub_pat_idx, "score"] = r["coords"].score.values
+                out.loc[sub_pat_idx, "pvalue"] = r["coords"].pvalue.values
                 windows_out[kernel_id][sub_pat_idx, :, :] = r["windows"]
             # Do nothing if no pattern was detected or matrix
             # is smaller than the kernel (-> patterns is None)

@@ -69,6 +69,11 @@ follow [semantic versioning](https://semver.org).
 - `detect` and `quantify` no longer stop with a `TypeError` under pandas 3,
   when they split the map into sub-matrices.
   ([#70](https://github.com/koszullab/chromosight/pull/70))
+- Under pandas 3, `detect` writes the patterns' scores, and so keeps the
+  better-scored of two neighbouring patterns; `quantify` writes the scores
+  and p-values; and a BED2D pair written right end first is read the right
+  way round. pandas 3's copy-on-write ignored the chained assignments that
+  set them. ([#71](https://github.com/koszullab/chromosight/pull/71))
 
 ## [1.6.3] - 2022-10-05
 

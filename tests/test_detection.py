@@ -117,6 +117,29 @@ def test_validate_patterns(matrix, coords):
     )
 
 
+def test_validate_patterns_scores():
+    """A pattern that passes the filters gets its correlation as its score."""
+    matrix = gauss1_mats[0]
+    conv_mat, _ = cud.normxcorr2(
+        matrix, gauss_kernel, max_dist=None, sym_upper=False
+    )
+    peak = gauss1_coords[0]
+    # The second pattern's window falls off the corner of the map.
+    coords = np.array([peak, (0, 0)])
+    inputs = (matrix, conv_mat, DummyMap(matrix).detectable_bins)
+    tols = {"zero_tol": 10.0, "missing_tol": 50.0}
+    kept, windows = cud.validate_patterns(
+        coords, *inputs, gauss_kernel, **tols
+    )
+    assert kept.score.tolist() == [conv_mat[peak]]
+    assert windows.shape[0] == 1
+    flagged, _ = cud.validate_patterns(
+        coords, *inputs, gauss_kernel, drop=False, **tols
+    )
+    assert flagged.score.iloc[0] == conv_mat[peak]
+    assert np.isnan(flagged.score.iloc[1])
+
+
 def test_pileup_patterns():
     pileup = cud.pileup_patterns(gauss1_windows)
     assert pileup.shape == gauss1_windows.shape[1:]

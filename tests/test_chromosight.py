@@ -2,6 +2,7 @@
 
 import itertools as it
 
+import pandas as pd
 import pytest
 from click.testing import CliRunner
 
@@ -54,6 +55,26 @@ def test_cmd_quantify(pattern, tmp_path):
     """Test for proper exit with different combinations of arguments"""
     run("quantify", "--pattern", pattern, BED2D, COOL, tmp_path / "out")
     assert (tmp_path / "out.tsv").exists()
+
+
+def test_cmd_detect_scores(tmp_path):
+    """Every pattern detect writes has its score."""
+    run("detect", "--no-plotting", COOL, tmp_path / "out")
+    table = pd.read_csv(tmp_path / "out.tsv", sep="\t")
+    assert len(table) > 0
+    assert table.score.notna().all()
+
+
+def test_cmd_quantify_scores(tmp_path):
+    """quantify scores the pairs it can, each pair's ends in order."""
+    run("quantify", "--no-plotting", BED2D, COOL, tmp_path / "out")
+    table = pd.read_csv(tmp_path / "out.tsv", sep="\t")
+    scored = table.score.notna()
+    assert scored.any()
+    assert (scored == table.pvalue.notna()).all()
+    # example.bed2 holds a pair on chr2 written right end first.
+    intra = table[table.chrom1 == table.chrom2]
+    assert (intra.start1 <= intra.start2).all()
 
 
 def test_cmd_list_kernels():

@@ -198,3 +198,19 @@ class TestIO:
             assert False
         except OSError:
             assert True
+
+
+def test_load_bed2d_swaps_reversed_pairs(tmp_path):
+    """A pair within a chromosome is read with its left end first."""
+    path = tmp_path / "pairs.bed2d"
+    path.write_text(
+        "chr1\t500\t600\tchr1\t100\t200\n"
+        "chr1\t100\t200\tchr1\t500\t600\n"
+        "chr2\t500\t600\tchr1\t100\t200\n"
+    )
+    bed2d = cio.load_bed2d(str(path))
+    # The third pair, between two chromosomes, keeps its order.
+    assert bed2d.start1.tolist() == [100, 100, 500]
+    assert bed2d.end1.tolist() == [200, 200, 600]
+    assert bed2d.start2.tolist() == [500, 500, 100]
+    assert bed2d.end2.tolist() == [600, 600, 200]

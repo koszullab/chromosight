@@ -311,14 +311,13 @@ def load_bed2d(path):
     bed2d.chrom1 = bed2d.chrom1.astype(str)
     bed2d.chrom2 = bed2d.chrom2.astype(str)
     inverted = (bed2d.start2 < bed2d.start1) & (bed2d.chrom1 == bed2d.chrom2)
-    bed2d.start1[inverted], bed2d.start2[inverted] = (
-        bed2d.start2[inverted],
-        bed2d.start1[inverted],
-    )
-    bed2d.end1[inverted], bed2d.end2[inverted] = (
-        bed2d.end2[inverted],
-        bed2d.end1[inverted],
-    )
+    # Swap the two ends of those pairs, one .loc assignment per column: a
+    # chained one (bed2d.start1[inverted] = ...) is lost under pandas 3's
+    # copy-on-write.
+    for first, second in (("start1", "start2"), ("end1", "end2")):
+        firsts = bed2d.loc[inverted, first].to_numpy()
+        bed2d.loc[inverted, first] = bed2d.loc[inverted, second].to_numpy()
+        bed2d.loc[inverted, second] = firsts
 
     return bed2d
 

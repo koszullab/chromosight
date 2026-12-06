@@ -82,15 +82,10 @@ def validate_patterns(
         detectable_bins[1], matrix.shape[1]
     )
 
-    # Copy coords object and append column for scores
-    validated_coords = pd.DataFrame(
-        {
-            "bin1": coords[:, 0],
-            "bin2": coords[:, 1],
-            "score": np.full(coords.shape[0], np.nan),
-        }
-    )
-    # validated_coords = np.append(coords, np.zeros((coords.shape[0], 1)), 1)
+    # The scores, NaN for the patterns that do not pass the filters. They go
+    # into the table once, after the loop: a chained assignment into the
+    # table (table.score[i] = ...) is lost under pandas 3's copy-on-write.
+    scores = np.full(coords.shape[0], np.nan)
     # Initialize structure to store pattern windows
     pattern_windows = np.full(
         (coords.shape[0], win_h, win_w), np.nan
@@ -136,7 +131,7 @@ def validate_patterns(
             # pixels (by default) and less than user-defined proportion of zero
             # pixels
             if (prop_undetected < missing_tol) and (prop_zero < zero_tol):
-                validated_coords.score[i] = conv_mat[p1, p2]
+                scores[i] = conv_mat[p1, p2]
                 pattern_windows[i, :, :] = pattern_window
             else:
                 # Current pattern will be dropped due to undetectable bins
@@ -145,6 +140,9 @@ def validate_patterns(
             # Current pattern will be dropped due to out of bound error
             blacklist.append(i)
 
+    validated_coords = pd.DataFrame(
+        {"bin1": coords[:, 0], "bin2": coords[:, 1], "score": scores}
+    )
     # Drop patterns that did not pass filters
     if drop:
         blacklist = np.array(blacklist)
