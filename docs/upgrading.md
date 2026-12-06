@@ -52,6 +52,12 @@ It moved from Read the Docs to <https://koszullab.github.io/chromosight/>.
 | `api/chromosight.cli.html` | [chromosight.cli](api/cli.md) |
 | `api/chromosight.kernels.html` | [chromosight.kernels](api/kernels.md) |
 | `api/chromosight.utils.html` | [chromosight.utils](api/utils.md) |
+| `genindex.html`, `py-modindex.html`, and the source pages under `_modules/` | [Python API](api/chromosight.md), where each function shows its source |
+| `search.html` | the search box, at the top of every page |
+
+Sphinx projects that link to Chromosight's API with intersphinx point it at
+`https://koszullab.github.io/chromosight/`, whose `objects.inv` lists the
+modules and functions of the [Python API](api/chromosight.md).
 
 ### No Dockerfile
 
