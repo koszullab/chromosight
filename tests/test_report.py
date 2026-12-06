@@ -56,9 +56,11 @@ def run(*args):
 
 
 def said(result):
-    """What a command printed, without the borders and the line breaks of
-    rich-click's error panel."""
-    return " ".join(re.sub("[\u2500-\u257f]", " ", result.output).split())
+    """What a command printed, without the borders, the line breaks and the
+    colours of rich-click's error panel: rich-click colours its output when
+    GITHUB_ACTIONS, FORCE_COLOR or PY_COLORS is set, as on GitHub."""
+    plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", result.output)
+    return " ".join(re.sub("[\u2500-\u257f]", " ", plain).split())
 
 
 def figures(prefix):
