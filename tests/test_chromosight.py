@@ -57,12 +57,15 @@ def test_cmd_quantify(pattern, tmp_path):
     assert (tmp_path / "out.tsv").exists()
 
 
-def test_cmd_detect_scores(tmp_path):
-    """Every pattern detect writes has its score."""
-    run("detect", "--no-plotting", COOL, tmp_path / "out")
-    table = pd.read_csv(tmp_path / "out.tsv", sep="\t")
+@pytest.mark.parametrize("inter", [[], ["--inter"]])
+def test_cmd_detect_scores(inter, tmp_path):
+    """Every pattern has its score, p-value and q-value, to 10 decimals."""
+    run("detect", "--no-plotting", *inter, COOL, tmp_path / "out")
+    table = pd.read_csv(tmp_path / "out.tsv", sep="\t", dtype=str)
     assert len(table) > 0
-    assert table.score.notna().all()
+    for column in ["score", "pvalue", "qvalue"]:
+        written = table[column].str.fullmatch(r"-?\d+\.\d{10}", na=False)
+        assert written.all(), column
 
 
 def test_cmd_quantify_scores(tmp_path):

@@ -74,6 +74,9 @@ follow [semantic versioning](https://semver.org).
   and p-values; and a BED2D pair written right end first is read the right
   way round. pandas 3's copy-on-write ignored the chained assignments that
   set them. ([#71](https://github.com/koszullab/chromosight/pull/71))
+- Under pandas 3, `detect --inter` writes its p-values and q-values with 10
+  decimals, as under pandas 2.
+  ([#71](https://github.com/koszullab/chromosight/pull/71))
 
 ## [1.6.3] - 2022-10-05
 

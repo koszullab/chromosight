@@ -78,6 +78,10 @@ docs/                         the site's pages; docs/cli.md is the command line'
   write it again when the report changes on purpose.
 - **pandas:** a value is set with one `.loc`/`.iloc` assignment, never a
   chained one (`df.col[i] = …`), which pandas 3's copy-on-write ignores.
+  A missing number is `np.nan`, never `None`: under pandas 3, an `object`
+  column, even an empty one, makes a concatenation's column `object`, and
+  `write_patterns` then writes it without its 10 decimals. Check a change
+  under pandas 2 and 3: its outputs must be the same.
 
 ## Procedures
 

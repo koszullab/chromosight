@@ -340,9 +340,12 @@ def pattern_detector(
         filtered_coords["pvalue"] = mat_log10_pvals[
             filtered_coords.bin1, filtered_coords.bin2
         ].A1
-    # No coordinate passed the validation filters
+    # No coordinate passed the validation filters. NaN, not None, keeps the
+    # empty column numeric: under pandas 3, an object column, even empty,
+    # makes the whole column object once the tables are concatenated, and
+    # its p-values are then written without the 10 decimals.
     except AttributeError:
-        filtered_coords["pvalue"] = None
+        filtered_coords["pvalue"] = np.nan
     # Remove log10 transform and correct p-values for multiple testing
     filtered_coords["pvalue"] = 10 ** filtered_coords["pvalue"]
     return filtered_coords, filtered_windows
