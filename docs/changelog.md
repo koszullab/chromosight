@@ -6,6 +6,8 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+## [1.7.0] - 2026-12-06
+
 ### Breaking changes
 
 - **Python 3.10 or newer.** Chromosight declared Python 3.6 and newer; it now

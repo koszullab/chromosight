@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "chromosight"
-version = "1.6.3"
+version = "1.7.0"
 description = "Detect loops (and other patterns) in Hi-C contact maps."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -193,7 +193,7 @@ addopts = [
 omit = ["*/chromosight/_report/*"]
 
 [tool.bumpversion]
-current_version = "1.6.3"
+current_version = "1.7.0"
 commit = true
 tag = true
 tag_name = "v{new_version}"
