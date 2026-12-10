@@ -6,6 +6,13 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- **Release candidates**: a version can come first as `X.Y.ZrcN`
+  (`bump-my-version bump --new-version X.Y.Zrc1`), on PyPI, where pip and uv
+  install it only when asked (`pip install --pre chromosight`).
+  ([#73](https://github.com/koszullab/chromosight/pull/73))
+
 ## [1.7.0] - 2026-12-06
 
 ### Breaking changes
