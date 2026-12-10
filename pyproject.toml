@@ -194,11 +194,23 @@ omit = ["*/chromosight/_report/*"]
 
 [tool.bumpversion]
 current_version = "1.7.0"
+# X.Y.Z, or X.Y.ZrcN for a release candidate (PEP 440). `bump minor` (or patch,
+# or major) makes the next release; `bump --new-version X.Y.Zrc1` a candidate
+# for it, `bump pre_n` the next candidate, `bump pre_l` the release itself.
+parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)(?:(?P<pre_l>rc)(?P<pre_n>\\d+))?"
+serialize = ["{major}.{minor}.{patch}{pre_l}{pre_n}", "{major}.{minor}.{patch}"]
 commit = true
 tag = true
 tag_name = "v{new_version}"
 message = "chore(release): v{new_version}"
 allow_dirty = false
+
+# A release's pre_l is final, which its version does not show: `bump minor`
+# lands there, and `bump pre_l` takes a candidate there and no further.
+[tool.bumpversion.parts.pre_l]
+values = ["rc", "final"]
+optional_value = "final"
+first_value = "final"
 
 # The package's own entries: the name anchors the search, keeping it off
 # current_version above and off the other packages of uv.lock.
@@ -220,9 +232,14 @@ replace = 'release = "{new_version}"'
 
 [[tool.bumpversion.files]]
 # The Unreleased entries become this version's section, under a fresh Unreleased.
+# A candidate leaves them to its release: the search then wants pre_n (1, 2...)
+# NUL characters before the heading, which no changelog has, and finding
+# nothing is no error.
 filename = "docs/changelog.md"
-search = "## Unreleased"
+regex = true
+search = "\\x00{{{new_pre_n}}}## Unreleased"
 replace = "## Unreleased\n\n## [{new_version}] - {now:%Y-%m-%d}"
+ignore_missing_version = true
 
 [[tool.bumpversion.files]]
 filename = "CITATION.cff"

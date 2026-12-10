@@ -1,5 +1,5 @@
 # Changes here are overwritten by `uvx copier update`: answer again there.
-_commit: v0.2.2
+_commit: v0.3.0
 _src_path: gh:js2264/chromokit
 authors:
 -   name: Cyril Matthey-Doret
@@ -120,5 +120,5 @@ status: 4 - Beta
 test_apt: ''
 test_data: data_test
 ty_required: false
-version: 1.6.3
+version: 1.7.0
 version_module: ''
