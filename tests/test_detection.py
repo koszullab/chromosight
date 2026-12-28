@@ -435,5 +435,46 @@ def test_missing_corr(cfg):
     assert np.isclose(obs, exp, rtol=0.1)
 
 
+def test_normxcorr2_dense_with_missing_mask():
+    """Dense normxcorr2 with missing_mask should match sparse without broadcast errors."""
+    kernel = np.array(ck.loops["kernels"][0])
+    mat_sp = sp.csr_matrix(cup.resize_kernel(kernel, factor=4))
+    mask = sp.csr_matrix(mat_sp.shape, dtype=bool)
+    center = mat_sp.shape[0] // 2
+    miss_rows = np.array([center - 1, center + 1])
+    mat_sp[miss_rows, :] = 0.0
+    mask[miss_rows, :] = True
+    mat_sp = sp.triu(mat_sp).tocsr()
+
+    corr_s, pval_s = cud.normxcorr2(
+        mat_sp, kernel, missing_mask=mask, sym_upper=True, full=True, pval=True
+    )
+    corr_d, pval_d = cud.normxcorr2(
+        mat_sp.toarray(),
+        kernel,
+        missing_mask=mask,
+        sym_upper=True,
+        full=True,
+        pval=True,
+    )
+    assert np.allclose(corr_s.toarray(), corr_d, atol=1e-3)
+    assert pval_d.shape == mat_sp.shape
+    assert np.allclose(
+        pval_s.toarray()[corr_s.toarray() != 0],
+        pval_d[corr_s.toarray() != 0],
+        atol=1e-2,
+    )
+
+
+def test_normxcorr2_dense_full_no_mask_pval():
+    """Dense normxcorr2 with full=True, missing_mask=None, pval=True must not crash."""
+    mat = gauss1_mats[0].toarray()
+    corr, pval = cud.normxcorr2(
+        mat, gauss_kernel, sym_upper=False, full=True, pval=True
+    )
+    assert corr.shape == mat.shape
+    assert pval.shape == mat.shape
+
+
 # TODO: Add tests for inter (asymmetric) matrices
 # TODO: Test for error handling

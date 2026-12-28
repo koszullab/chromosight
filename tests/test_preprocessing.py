@@ -181,6 +181,10 @@ def test_crop_kernel():
         )
         obs_dim = obs_kernel.shape[0]
         assert obs_dim == exp_dim
+    # Cropping an even-sized kernel must still produce exact odd dimensions
+    even_kernel = np.zeros((16, 16))
+    cropped_even = preproc.crop_kernel(even_kernel, target_size=(11, 11))
+    assert cropped_even.shape == (11, 11)
 
 
 def test_zero_pad_sparse():
@@ -191,6 +195,7 @@ def test_zero_pad_sparse():
     for hpad in range(4):
         for vpad in range(4):
             padded = preproc.zero_pad_sparse(mat, margin_h=hpad, margin_v=vpad)
+            assert padded.format == "coo"
             assert padded.shape[0] == mat.shape[0] + 2 * vpad
             assert padded.shape[1] == mat.shape[1] + 2 * hpad
             assert np.all(
@@ -200,6 +205,10 @@ def test_zero_pad_sparse():
                     hpad : padded.shape[1] - hpad,
                 ]
             )
+    padded_csr = preproc.zero_pad_sparse(
+        mat, margin_h=1, margin_v=1, fmt="csr"
+    )
+    assert padded_csr.format == "csr"
 
 
 def test_distance_law():

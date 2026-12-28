@@ -137,6 +137,23 @@ def test_hic_genome_coords_to_bins(path):
     assert np.all(exp_bins == obs_bins)
 
 
+@pytest.mark.parametrize("path", [COOL_TEST])
+def test_contact_map_without_detectable_bins(path):
+    """ContactMap with detectable_bins=None computes them on create_mat()."""
+    hic_genome = ccm.HicGenome(path)
+    extent = hic_genome.clr.extent(hic_genome.clr.chromnames[0])
+    cmap = ccm.ContactMap(
+        hic_genome.clr,
+        extent=[extent, extent],
+        detectable_bins=None,
+        use_norm=False,
+    )
+    assert cmap.detectable_bins is None
+    cmap.create_mat()
+    assert cmap.detectable_bins is not None
+    assert len(cmap.detectable_bins[0]) > 0
+
+
 # @params(*zip((50, 100, 500), (5, 10, 100), (10, 20, 50)))
 # def test_contact_map_intra(size, max_dist, kernel_size):
 #    """Test preprocessing for intra matrices"""

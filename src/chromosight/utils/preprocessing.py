@@ -185,7 +185,8 @@ def distance_law(
         detect_mask_v = detect_mask[mat_n - (mat_n - diag) :]
         detect_mask_diag = detect_mask_h & detect_mask_v
         detect_diag = matrix.diagonal(diag)[detect_mask_diag]
-        dist[diag] = fun(detect_diag[detect_diag > 0])
+        pos_diag = detect_diag[detect_diag > 0]
+        dist[diag] = fun(pos_diag) if pos_diag.size else np.nan
     # Smooth the curve using isotonic regression: Find closest approximation
     # with the condition that point n+1 cannot be higher than point n.
     # (i.e. contacts can only decrease when increasing distance)
@@ -673,6 +674,8 @@ def zero_pad_sparse(mat, margin_h, margin_v, fmt="coo"):
     margin_v_0 = sp.csr_matrix((margin_v, sn + 2 * margin_h), dtype=mat.dtype)
     padded_mat = sp.hstack([margin_h_0, padded_mat, margin_h_0], format="csr")
     padded_mat = sp.vstack([margin_v_0, padded_mat, margin_v_0], format="csr")
+    if fmt and fmt != "csr":
+        padded_mat = padded_mat.asformat(fmt)
 
     return padded_mat
 
@@ -714,17 +717,18 @@ def crop_kernel(kernel, target_size):
     # Define horizontal and vertical margins to trim
     if source_m > target_m:
         margin_rows = (source_m - target_m) // 2
+        row_end = margin_rows + target_m
     else:
         margin_rows = 0
+        row_end = source_m
     if source_n > target_n:
         margin_cols = (source_n - target_n) // 2
+        col_end = margin_cols + target_n
     else:
         margin_cols = 0
+        col_end = source_n
 
-    cropped = kernel[
-        margin_rows : (source_m - margin_rows),
-        margin_cols : (source_n - margin_cols),
-    ]
+    cropped = kernel[margin_rows:row_end, margin_cols:col_end]
 
     return cropped
 

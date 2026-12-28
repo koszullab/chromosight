@@ -13,6 +13,21 @@ follow [semantic versioning](https://semver.org).
   install it only when asked (`pip install --pre chromosight`).
   ([#73](https://github.com/koszullab/chromosight/pull/73))
 
+### Fixed
+
+- `_normxcorr2_dense` no longer crashes with a broadcast `ValueError` when
+  `missing_mask` is provided or an `AttributeError` when `full=True`,
+  `missing_mask=None`, and `pval=True`.
+- `ContactMap(..., detectable_bins=None)` now defers computing detectable bins
+  until `create_mat()` loads the matrix instead of raising `AttributeError`.
+- `detect`, `quantify`, and `HicGenome.normalize` now reuse and cleanly close a
+  single `multiprocessing.Pool` via a context manager instead of leaking pools
+  across kernels and iterations.
+- Importing `chromosight.utils.detection` no longer suppresses all Python
+  warnings process-wide.
+- `zero_pad_sparse` now honors its `fmt` argument, and `crop_kernel` always
+  returns odd dimensions when cropping even-sized kernels.
+
 ## [1.7.0] - 2026-12-06
 
 ### Breaking changes
