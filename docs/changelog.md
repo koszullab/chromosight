@@ -13,6 +13,15 @@ follow [semantic versioning](https://semver.org).
   install it only when asked (`pip install --pre chromosight`).
   ([#73](https://github.com/koszullab/chromosight/pull/73))
 
+### Changed
+
+- **Faster pattern detection and preprocessing**: vectorized `normxcorr2`
+  (row-tiled shared-FFT diagonal-band path for banded intrachromosomal maps and
+  mutation-free sparse scaling for general maps), single-pass `distance_law`,
+  O(nnz) `filter_foci` / `pick_foci`, `cKDTree`-based `remove_neighbours`, and
+  O(1) missing-bin masks in `validate_patterns`, preserving exact detection and
+  quantification outputs.
+
 ## [1.7.0] - 2026-12-06
 
 ### Breaking changes

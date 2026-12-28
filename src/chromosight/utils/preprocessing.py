@@ -172,20 +172,37 @@ def distance_law(
         max_dist = mat_n
     n_diags = min(mat_n, max_dist + 1)
     dist = np.zeros(mat_n)
+    detect_mask = np.zeros(mat_n, dtype=bool)
     if detectable_bins is None:
-        detectable_bins = np.array(range(mat_n))
+        detect_mask[:] = True
+    else:
+        detect_mask[detectable_bins] = True
 
-    for diag in range(n_diags):
-        # Find detectable which fall in diagonal
-        detect_mask = np.zeros(mat_n, dtype=bool)
-        detect_mask[detectable_bins] = 1
-        # Find bins which are detectable in the diagonal (intersect of
-        # hori and verti)
-        detect_mask_h = detect_mask[: (mat_n - diag)]
-        detect_mask_v = detect_mask[mat_n - (mat_n - diag) :]
-        detect_mask_diag = detect_mask_h & detect_mask_v
-        detect_diag = matrix.diagonal(diag)[detect_mask_diag]
-        dist[diag] = fun(detect_diag[detect_diag > 0])
+    if sp.issparse(matrix) and fun in (np.nanmean, np.mean):
+        coo = matrix.tocoo()
+        d = coo.col - coo.row
+        valid = (
+            (d >= 0)
+            & (d < n_diags)
+            & (coo.data > 0)
+            & detect_mask[coo.row]
+            & detect_mask[coo.col]
+        )
+        d_val = d[valid]
+        vals = coo.data[valid]
+        sums = np.bincount(d_val, weights=vals, minlength=n_diags)
+        counts = np.bincount(d_val, minlength=n_diags)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            dist[:n_diags] = np.where(counts > 0, sums / counts, np.nan)
+    else:
+        for diag in range(n_diags):
+            # Find bins which are detectable in the diagonal (intersect of
+            # hori and verti)
+            detect_mask_h = detect_mask[: (mat_n - diag)]
+            detect_mask_v = detect_mask[diag:]
+            detect_mask_diag = detect_mask_h & detect_mask_v
+            detect_diag = matrix.diagonal(diag)[detect_mask_diag]
+            dist[diag] = fun(detect_diag[detect_diag > 0])
     # Smooth the curve using isotonic regression: Find closest approximation
     # with the condition that point n+1 cannot be higher than point n.
     # (i.e. contacts can only decrease when increasing distance)
