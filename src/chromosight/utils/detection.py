@@ -13,8 +13,6 @@ import scipy.sparse as sp
 import chromosight.utils.preprocessing as preproc
 import chromosight.utils.stats as cus
 
-warnings.filterwarnings("ignore")
-
 
 def validate_patterns(
     coords,
@@ -931,29 +929,35 @@ def normxcorr2(
     if not (kernel.std() > 0):
         raise ValueError("Cannot have flat kernel.")
     if sp.issparse(signal):
-        corr, pvals = _normxcorr2_sparse(
-            signal,
-            kernel,
-            max_dist=max_dist,
-            sym_upper=sym_upper,
-            full=full,
-            missing_mask=missing_mask,
-            missing_tol=missing_tol,
-            tsvd=tsvd,
-            pval=pval,
-        )
+        with (
+            np.errstate(divide="ignore", invalid="ignore"),
+            warnings.catch_warnings(),
+        ):
+            warnings.simplefilter("ignore", sp.SparseEfficiencyWarning)
+            corr, pvals = _normxcorr2_sparse(
+                signal,
+                kernel,
+                max_dist=max_dist,
+                sym_upper=sym_upper,
+                full=full,
+                missing_mask=missing_mask,
+                missing_tol=missing_tol,
+                tsvd=tsvd,
+                pval=pval,
+            )
     else:
-        corr, pvals = _normxcorr2_dense(
-            signal,
-            kernel,
-            max_dist=max_dist,
-            sym_upper=sym_upper,
-            full=full,
-            missing_tol=missing_tol,
-            missing_mask=missing_mask,
-            tsvd=tsvd,
-            pval=pval,
-        )
+        with np.errstate(divide="ignore", invalid="ignore"):
+            corr, pvals = _normxcorr2_dense(
+                signal,
+                kernel,
+                max_dist=max_dist,
+                sym_upper=sym_upper,
+                full=full,
+                missing_tol=missing_tol,
+                missing_mask=missing_mask,
+                tsvd=tsvd,
+                pval=pval,
+            )
     return corr, pvals
 
 
@@ -1266,7 +1270,7 @@ def _normxcorr2_dense(
 
     if missing_mask is None:
         out = (
-            xcorr2(framed_sig, kernel / kernel_size)
+            xcorr2(framed_sig, kernel / kernel_size, tsvd=tsvd)
             - framed_sig_mean * kernel_mean
         )
         denom = kernel_std * np.sqrt(
@@ -1279,7 +1283,8 @@ def _normxcorr2_dense(
     else:
         kernel_size = mk * nk - xcorr2(framed_missing_mask, kernel1).toarray()
         kernel_mean = (
-            np.sum(kernel) - xcorr2(framed_missing_mask, kernel).toarray()
+            np.sum(kernel)
+            - xcorr2(framed_missing_mask, kernel, tsvd=tsvd).toarray()
         ) / kernel_size
         # store signal0_mean in 'out' to avoid multiple replication of data
         out = xcorr2(framed_sig, kernel1) / kernel_size
@@ -1290,7 +1295,9 @@ def _normxcorr2_dense(
             * (
                 (
                     np.sum(kernel**2)
-                    - xcorr2(framed_missing_mask, kernel**2).toarray()
+                    - xcorr2(
+                        framed_missing_mask, kernel**2, tsvd=tsvd
+                    ).toarray()
                 )
                 / kernel_size
                 - kernel_mean**2
@@ -1300,7 +1307,10 @@ def _normxcorr2_dense(
         denom[kernel_size < int((1 - missing_tol) * mk * nk)] = 0.0
 
         # store numerator directly in 'out' to avoid multiple copies of data
-        out = xcorr2(framed_sig, kernel / kernel_size) - out * kernel_mean
+        out = (
+            xcorr2(framed_sig, kernel, tsvd=tsvd) / kernel_size
+            - out * kernel_mean
+        )
         # Remember where very low values are located in denom to avoid nans
         denom_0 = abs(denom) < 1e-10
 
@@ -1315,7 +1325,7 @@ def _normxcorr2_dense(
     out[out < -1] = -1.0
     out[out > 1] = 1.0
     if pval:
-        if full:
+        if full and isinstance(kernel_size, np.ndarray):
             # Get number of values for each coeff
             n_obs = kernel_size.flatten()
         else:

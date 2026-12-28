@@ -251,56 +251,62 @@ def cmd_quantify(args):
     # For each position, we use the center of the BED interval
     positions["pos1"] = (positions.start1 + positions.end1) // 2
     positions["pos2"] = (positions.start2 + positions.end2) // 2
+    from contextlib import nullcontext
+
     # Use each kernel matrix available for the pattern
-    for kernel_id, kernel_matrix in enumerate(cfg["kernels"]):
-        cio.progress(kernel_id, len(cfg["kernels"]), f"Kernel: {kernel_id}\n")
-        n_sub_mats = hic_genome.sub_mats.shape[0]
-        # Retrieve input positions for each submatrix and convert
-        # coordinates from whole genome to submatrix.
-        sub_pos = [
-            _get_chrom_pos(positions, hic_genome, m[1].chr1, m[1].chr2)
-            for m in hic_genome.sub_mats.iterrows()
-        ]
-        # Apply quantification procedure to all sub matrices in parallel
-        sub_mat_data = zip(
-            hic_genome.sub_mats.iterrows(),
-            [cfg for _ in range(n_sub_mats)],
-            [kernel_matrix for _ in range(n_sub_mats)],
-            [s[1] for s in sub_pos],
-        )
-        # Run quantification in parallel on different sub matrices,
-        # and show progress when gathering results
-        sub_mat_results = []
-        # Run in multiprocessing subprocesses
-        if threads > 1:
-            pool = mp.Pool(threads)
-            dispatcher = pool.imap(_quantify_sub_mat, sub_mat_data, 1)
-        else:
-            dispatcher = map(_quantify_sub_mat, sub_mat_data)
-        for s, result in enumerate(dispatcher):
-            cio.progress(s, n_sub_mats, f"{result['chr1']}-{result['chr2']}")
-            sub_mat_results.append(result)
+    with mp.Pool(threads) if threads > 1 else nullcontext() as pool:
+        for kernel_id, kernel_matrix in enumerate(cfg["kernels"]):
+            cio.progress(
+                kernel_id, len(cfg["kernels"]), f"Kernel: {kernel_id}\n"
+            )
+            n_sub_mats = hic_genome.sub_mats.shape[0]
+            # Retrieve input positions for each submatrix and convert
+            # coordinates from whole genome to submatrix.
+            sub_pos = [
+                _get_chrom_pos(positions, hic_genome, m[1].chr1, m[1].chr2)
+                for m in hic_genome.sub_mats.iterrows()
+            ]
+            # Apply quantification procedure to all sub matrices in parallel
+            sub_mat_data = zip(
+                hic_genome.sub_mats.iterrows(),
+                [cfg for _ in range(n_sub_mats)],
+                [kernel_matrix for _ in range(n_sub_mats)],
+                [s[1] for s in sub_pos],
+            )
+            # Run quantification in parallel on different sub matrices,
+            # and show progress when gathering results
+            sub_mat_results = []
+            # Run in multiprocessing subprocesses
+            if pool is not None:
+                dispatcher = pool.imap(_quantify_sub_mat, sub_mat_data, 1)
+            else:
+                dispatcher = map(_quantify_sub_mat, sub_mat_data)
+            for s, result in enumerate(dispatcher):
+                cio.progress(
+                    s, n_sub_mats, f"{result['chr1']}-{result['chr2']}"
+                )
+                sub_mat_results.append(result)
 
-        for i, r in enumerate(sub_mat_results):
-            # If there were no patterns on that sub matrix, just skip it
-            if r["coords"] is None:
-                continue
-            sub_pat_idx = sub_pos[i][0]
+            for i, r in enumerate(sub_mat_results):
+                # If there were no patterns on that sub matrix, just skip it
+                if r["coords"] is None:
+                    continue
+                sub_pat_idx = sub_pos[i][0]
 
-            # For each coordinate, keep the highest coefficient
-            # among all kernels. sub_pat_idx holds labels of bed2d's
-            # RangeIndex, so they are positions in windows too. One .loc
-            # assignment per column: a chained one (out["score"][idx] = ...)
-            # is lost under pandas 3's copy-on-write.
-            try:
-                out = bed2d_out[kernel_id]
-                out.loc[sub_pat_idx, "score"] = r["coords"].score.values
-                out.loc[sub_pat_idx, "pvalue"] = r["coords"].pvalue.values
-                windows_out[kernel_id][sub_pat_idx, :, :] = r["windows"]
-            # Do nothing if no pattern was detected or matrix
-            # is smaller than the kernel (-> patterns is None)
-            except AttributeError:
-                pass
+                # For each coordinate, keep the highest coefficient
+                # among all kernels. sub_pat_idx holds labels of bed2d's
+                # RangeIndex, so they are positions in windows too. One .loc
+                # assignment per column: a chained one (out["score"][idx] = ...)
+                # is lost under pandas 3's copy-on-write.
+                try:
+                    out = bed2d_out[kernel_id]
+                    out.loc[sub_pat_idx, "score"] = r["coords"].score.values
+                    out.loc[sub_pat_idx, "pvalue"] = r["coords"].pvalue.values
+                    windows_out[kernel_id][sub_pat_idx, :, :] = r["windows"]
+                # Do nothing if no pattern was detected or matrix
+                # is smaller than the kernel (-> patterns is None)
+                except AttributeError:
+                    pass
     # Select the best score for each coordinate (among the different kernels)
     bed2d = pd.concat(bed2d_out, axis=0).reset_index(drop=True)
     windows = np.concatenate(windows_out, axis=0)
@@ -597,80 +603,81 @@ def cmd_detect(args):
     # Use cfg to inform jobs whether they should run full convolution
     cfg["tsvd"] = tsvd
     total_runs = len(cfg["kernels"]) * cfg["max_iterations"]
+    from contextlib import nullcontext
+
     sys.stderr.write("Detecting patterns...\n")
-    for kernel_id, kernel_matrix in enumerate(cfg["kernels"]):
-        # Adjust kernel iteratively
-        for i in range(cfg["max_iterations"]):
-            cio.progress(
-                run_id, total_runs, f"Kernel: {kernel_id}, Iteration: {i}\n"
-            )
-
-            # Apply detection procedure to all sub matrices in parallel
-            sub_mat_data = zip(
-                hic_genome.sub_mats.iterrows(),
-                [cfg for i in range(n_sub_mats)],
-                [kernel_matrix for i in range(n_sub_mats)],
-                [dump for i in range(n_sub_mats)],
-            )
-            # Run detection in parallel on different sub matrices, and show progress when
-            # gathering results
-            sub_mat_results = []
-            # Run in multiprocessing subprocesses
-            if threads > 1:
-                pool = mp.Pool(threads)
-                dispatcher = pool.imap(_detect_sub_mat, sub_mat_data, 1)
-            else:
-                dispatcher = map(_detect_sub_mat, sub_mat_data)
-            for s, result in enumerate(dispatcher):
+    with mp.Pool(threads) if threads > 1 else nullcontext() as pool:
+        for kernel_id, kernel_matrix in enumerate(cfg["kernels"]):
+            # Adjust kernel iteratively
+            for i in range(cfg["max_iterations"]):
                 cio.progress(
-                    s, n_sub_mats, f"{result['chr1']}-{result['chr2']}"
+                    run_id,
+                    total_runs,
+                    f"Kernel: {kernel_id}, Iteration: {i}\n",
                 )
-                sub_mat_results.append(result)
 
-            # Convert coordinates from chromosome to whole genome bins
-            kernel_coords = [
-                hic_genome.get_full_mat_pattern(
-                    d["chr1"], d["chr2"], d["coords"]
+                # Apply detection procedure to all sub matrices in parallel
+                sub_mat_data = zip(
+                    hic_genome.sub_mats.iterrows(),
+                    [cfg for i in range(n_sub_mats)],
+                    [kernel_matrix for i in range(n_sub_mats)],
+                    [dump for i in range(n_sub_mats)],
                 )
-                for d in sub_mat_results
-                if d["coords"] is not None
-            ]
+                # Run detection in parallel on different sub matrices, and show progress when
+                # gathering results
+                sub_mat_results = []
+                # Run in multiprocessing subprocesses
+                if pool is not None:
+                    dispatcher = pool.imap(_detect_sub_mat, sub_mat_data, 1)
+                else:
+                    dispatcher = map(_detect_sub_mat, sub_mat_data)
+                for s, result in enumerate(dispatcher):
+                    cio.progress(
+                        s, n_sub_mats, f"{result['chr1']}-{result['chr2']}"
+                    )
+                    sub_mat_results.append(result)
 
-            # Gather newly detected pattern coordinates
-            try:
-                # Extract surrounding windows for each sub_matrix
-                kernel_windows = np.concatenate(
-                    [
-                        w["windows"]
-                        for w in sub_mat_results
-                        if w["windows"] is not None
-                    ],
-                    axis=0,
-                )
-                all_coords.append(
-                    pd.concat(kernel_coords, axis=0).reset_index(drop=True)
-                )
-                # Add info about kernel and iteration which detected these patterns
-                all_coords[-1]["kernel_id"] = kernel_id
-                all_coords[-1]["iteration"] = i
-                all_windows.append(kernel_windows)
+                # Convert coordinates from chromosome to whole genome bins
+                kernel_coords = [
+                    hic_genome.get_full_mat_pattern(
+                        d["chr1"], d["chr2"], d["coords"]
+                    )
+                    for d in sub_mat_results
+                    if d["coords"] is not None
+                ]
 
-            # If no pattern was found with this kernel
-            # skip directly to the next one, skipping iterations
-            except ValueError:
-                break
+                # Gather newly detected pattern coordinates
+                try:
+                    # Extract surrounding windows for each sub_matrix
+                    kernel_windows = np.concatenate(
+                        [
+                            w["windows"]
+                            for w in sub_mat_results
+                            if w["windows"] is not None
+                        ],
+                        axis=0,
+                    )
+                    all_coords.append(
+                        pd.concat(kernel_coords, axis=0).reset_index(drop=True)
+                    )
+                    # Add info about kernel and iteration which detected these patterns
+                    all_coords[-1]["kernel_id"] = kernel_id
+                    all_coords[-1]["iteration"] = i
+                    all_windows.append(kernel_windows)
 
-            # Update kernel with patterns detected at current iteration
-            kernel_matrix = cid.pileup_patterns(kernel_windows)
-            run_id += 1
+                # If no pattern was found with this kernel
+                # skip directly to the next one, skipping iterations
+                except ValueError:
+                    break
+
+                # Update kernel with patterns detected at current iteration
+                kernel_matrix = cid.pileup_patterns(kernel_windows)
+                run_id += 1
     cio.progress(run_id, total_runs, f"Kernel: {kernel_id}, Iteration: {i}\n")
     # If no pattern detected on any chromosome, with any kernel, exit gracefully
     if len(all_coords) == 0:
         sys.stderr.write("No pattern detected ! Exiting.\n")
         sys.exit(0)
-    # Finish parallelized part
-    if threads > 1:
-        pool.close()
     # Combine patterns of all kernel matrices into a single array
     all_coords = pd.concat(all_coords, axis=0).reset_index(drop=True)
     # Combine all windows from different kernels into a single pile of windows

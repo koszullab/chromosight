@@ -206,19 +206,18 @@ class HicGenome:
         if "weight" in self.bins.columns and norm != "force":
             sys.stderr.write("Matrix already balanced, reusing weights\n")
         else:
-            pool = mp.Pool(threads)
-            cooler.balance_cooler(
-                self.clr,
-                mad_max=n_mads,
-                cis_only=not self.inter,
-                store=True,
-                map=pool.imap_unordered,
-                ignore_diags=2,
-                max_iters=200,
-                min_nnz=10,
-                chunksize=10000000,
-            )
-            pool.close()
+            with mp.Pool(threads) as pool:
+                cooler.balance_cooler(
+                    self.clr,
+                    mad_max=n_mads,
+                    cis_only=not self.inter,
+                    store=True,
+                    map=pool.imap_unordered,
+                    ignore_diags=2,
+                    max_iters=200,
+                    min_nnz=10,
+                    chunksize=10000000,
+                )
             print("Whole genome matrix balanced")
             # Reload bins attribute to include the weight  column
             self.bins = self.clr.bins()[:]
@@ -517,11 +516,7 @@ class ContactMap:
         self.dump = dump
         self.matrix = None
         self.use_norm = use_norm
-        # If detectable were not provided, compute them from the input matrix
-        if detectable_bins is None:
-            detectable_bins = preproc.get_detectable_bins(
-                self.matrix, inter=self.inter
-            )
+        # Detectable bins are computed in create_mat() if not provided.
         self.detectable_bins = detectable_bins
         self.sample = sample
 
@@ -533,6 +528,10 @@ class ContactMap:
         # Subsample contacts if requested
         if self.sample is not None:
             self.subsample(self.sample, balance=self.use_norm)
+        if self.detectable_bins is None:
+            self.detectable_bins = preproc.get_detectable_bins(
+                self.matrix, inter=self.inter
+            )
         # Apply preprocessing steps on the input matrix
         if self.inter:
             self.preprocess_inter_matrix()
